@@ -1,0 +1,10 @@
+/Users/mn20/Documents/Codex/2026-12-15/ch-y-u-c-c-ch/outputs/FeatherTube-0.3/source/windows/target/debug/build/time-core/1c621a66da344474/out/time_core-1c621a66da344474.d: /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/lib.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/hint.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/unit.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/util.rs
+
+/Users/mn20/Documents/Codex/2026-12-15/ch-y-u-c-c-ch/outputs/FeatherTube-0.3/source/windows/target/debug/build/time-core/1c621a66da344474/out/libtime_core-1c621a66da344474.rlib: /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/lib.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/hint.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/unit.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/util.rs
+
+/Users/mn20/Documents/Codex/2026-12-15/ch-y-u-c-c-ch/outputs/FeatherTube-0.3/source/windows/target/debug/build/time-core/1c621a66da344474/out/libtime_core-1c621a66da344474.rmeta: /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/lib.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/hint.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/unit.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/util.rs
+
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/lib.rs:
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/hint.rs:
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/unit.rs:
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/time-core-0.1.9/src/util.rs:

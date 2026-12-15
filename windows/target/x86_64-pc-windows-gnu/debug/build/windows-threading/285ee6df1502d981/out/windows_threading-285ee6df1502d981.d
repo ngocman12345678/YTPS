@@ -1,0 +1,8 @@
+/Users/mn20/Documents/Codex/2026-12-15/ch-y-u-c-c-ch/outputs/FeatherTube-0.3/source/windows/target/x86_64-pc-windows-gnu/debug/build/windows-threading/285ee6df1502d981/out/windows_threading-285ee6df1502d981.d: /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/lib.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/bindings.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/pool.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/../readme.md
+
+/Users/mn20/Documents/Codex/2026-12-15/ch-y-u-c-c-ch/outputs/FeatherTube-0.3/source/windows/target/x86_64-pc-windows-gnu/debug/build/windows-threading/285ee6df1502d981/out/libwindows_threading-285ee6df1502d981.rmeta: /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/lib.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/bindings.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/pool.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/../readme.md
+
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/lib.rs:
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/bindings.rs:
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/pool.rs:
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-threading-0.2.1/src/../readme.md:

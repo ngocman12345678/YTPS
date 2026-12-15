@@ -1,0 +1,8 @@
+/Users/mn20/Documents/Codex/2026-12-15/ch-y-u-c-c-ch/outputs/FeatherTube-0.3/source/windows/target/x86_64-pc-windows-gnu/debug/build/icu_normalizer/47ab1f0d03d26d78/out/icu_normalizer-47ab1f0d03d26d78.d: /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/lib.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/properties.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/provider.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/uts46.rs
+
+/Users/mn20/Documents/Codex/2026-12-15/ch-y-u-c-c-ch/outputs/FeatherTube-0.3/source/windows/target/x86_64-pc-windows-gnu/debug/build/icu_normalizer/47ab1f0d03d26d78/out/libicu_normalizer-47ab1f0d03d26d78.rmeta: /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/lib.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/properties.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/provider.rs /Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/uts46.rs
+
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/lib.rs:
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/properties.rs:
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/provider.rs:
+/Users/mn20/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_normalizer-2.4.0/src/uts46.rs:

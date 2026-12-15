@@ -1,0 +1,18 @@
+[package]
+name = "FeatherTube"
+version = "0.3.0"
+edition = "2021"
+
+[dependencies]
+tao = "0.37.3"
+wry = "0.57.3"
+webview2-com = "0.39.1"
+windows = { version = "0.62.2", features = ["Win32_UI_Shell","Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+tauri-winres = "0.3.7"
+
+[profile.release]
+strip = "symbols"
+opt-level = "s"
+

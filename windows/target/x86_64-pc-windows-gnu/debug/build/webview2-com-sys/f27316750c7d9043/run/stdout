@@ -1,0 +1,2 @@
+cargo:rustc-link-search=native=/Users/mn20/Documents/Codex/2026-12-15/ch-y-u-c-c-ch/outputs/FeatherTube-0.3/source/windows/target/x86_64-pc-windows-gnu/debug/build/webview2-com-sys/f27316750c7d9043/out/x64
+cargo:rustc-link-lib=advapi32
