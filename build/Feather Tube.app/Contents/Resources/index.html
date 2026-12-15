@@ -189,8 +189,9 @@ body.playing:not(.floating) #stage.active #ytControls,body.playing:not(.floating
 #ytLive{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;color:#fff;margin:0 6px;white-space:nowrap}
 #ytLive:before{content:"";width:7px;height:7px;border-radius:50%;background:#ff2e4c}
 #ytSpace{flex:1}
-#ytControls select{background:#12131acc;color:#f4f5fa;border:1px solid #ffffff26;border-radius:6px;padding:4px 7px;font-size:12px;font-weight:600;cursor:pointer;outline:none;max-width:136px}
-#ytControls select:hover{background:#1e202be6;border-color:#ffffff44}
+#ytControls select{background:transparent;color:#f4f5fa;border:0;border-radius:7px;padding:5px 7px;font-size:12px;font-weight:600;cursor:pointer;outline:none;max-width:136px;-webkit-appearance:none;appearance:none}
+#ytControls select:hover{background:#ffffff1f}
+#ytControls select option{background:#181922;color:#f4f5fa}
 #ytCc,#pipCc{position:relative}
 #ytCc.on:after,#pipCc.on:after{content:"";position:absolute;left:6px;right:6px;bottom:3px;height:2px;border-radius:99px;background:#ff2e4c}
 #stage:fullscreen{border-radius:0;background:#000}
@@ -823,6 +824,7 @@ function openVideo(item,probe=false){
         syncYtControls();updatePip()
         if(playing){
           bumpControls()
+          if(!ccState.tracks.length)sendCc('query')
           historyItems=unique([{...current,start:Math.floor(player.getCurrentTime()||0)},...historyItems]);save(scope('historyItems'),historyItems);statusText('Đang phát · '+(current.title||item.id))
           timer=setInterval(remember,10000)
         }else if(e.data===2){stage.classList.add('active');statusText('Đã tạm dừng')}

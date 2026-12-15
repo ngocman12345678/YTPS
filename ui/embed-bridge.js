@@ -12,27 +12,45 @@
 
  function trackId(t){
    if(!t)return ''
-   return String(t.vss_id||(t.languageCode||'')+':'+(t.kind||'')+':'+(t.name||''))
+   return String(t.vss_id||t.vssId||(t.languageCode||'')+':'+(t.kind||'')+':'+(t.name?.simpleText||t.name||''))
+ }
+
+ function textOf(n){
+   if(!n)return ''
+   if(typeof n==='string')return n
+   if(typeof n.simpleText==='string')return n.simpleText
+   if(Array.isArray(n.runs))return n.runs.map(r=>r.text||'').join('')
+   return ''
  }
 
  function readTracks(mp){
+   const seen=new Set(),out=[]
+   const push=(t,fromPr)=>{
+     if(!t||!t.languageCode)return
+     const id=trackId(t)
+     if(!id||seen.has(id))return
+     seen.add(id)
+     const base=(fromPr?textOf(t.name):(t.displayName||t.languageName||t.languageCode)||'').trim()||String(t.languageCode)
+     const asr=t.kind==='asr'
+     const label=asr&&!/tự động|auto/i.test(base)?base+' (tự động)':base
+     const raw=fromPr?{
+       languageCode:String(t.languageCode),
+       kind:t.kind||'',
+       vss_id:t.vssId||id,
+       name:textOf(t.name)
+     }:t
+     out.push({id,code:String(t.languageCode),label:label.slice(0,56),asr,raw})
+   }
    try{
      if(mp.loadModule)mp.loadModule('captions')
      const list=mp.getOption('captions','tracklist')
-     if(!Array.isArray(list))return []
-     const seen=new Set(),out=[]
-     for(const t of list){
-       if(!t||!t.languageCode)continue
-       const id=trackId(t)
-       if(seen.has(id))continue
-       seen.add(id)
-       const base=String(t.displayName||t.languageName||t.languageCode).trim()
-       const asr=t.kind==='asr'
-       const label=asr&&!/tự động|auto/i.test(base)?base+' (tự động)':base
-       out.push({id,code:String(t.languageCode),label:label.slice(0,48),asr,raw:t})
-     }
-     return out
-   }catch{return []}
+     if(Array.isArray(list))for(const t of list)push(t,false)
+   }catch{}
+   try{
+     const prTracks=mp.getPlayerResponse?.()?.captions?.playerCaptionsTracklistRenderer?.captionTracks
+     if(Array.isArray(prTracks))for(const t of prTracks)push(t,true)
+   }catch{}
+   return out
  }
 
  function sendState(){
@@ -44,7 +62,13 @@
      const cur=mp.getOption('captions','track')
      const hasCur=!!(cur&&cur.languageCode)
      enabled=typeof mp.isSubtitlesOn==='function'?!!mp.isSubtitlesOn():hasCur
-     if(enabled&&hasCur)activeId=trackId(cur)
+     if(enabled&&hasCur){
+       activeId=trackId(cur)
+       if(!tracks.some(t=>t.id===activeId)){
+         const match=tracks.find(t=>t.code===cur.languageCode&&(t.asr===(cur.kind==='asr')))||tracks.find(t=>t.code===cur.languageCode)
+         if(match)activeId=match.id
+       }
+     }
    }catch{}
    window.parent.postMessage({
      ftCcState:{
@@ -62,7 +86,7 @@
        mp.toggleSubtitles()
      }
    }catch{}
-   setTimeout(sendState,80)
+   setTimeout(sendState,100)
  }
 
  function setTrack(mp,wantedId,prefCode){
@@ -77,7 +101,7 @@
      else if(typeof mp.isSubtitlesOn==='function'&&!mp.isSubtitlesOn()&&typeof mp.toggleSubtitles==='function')mp.toggleSubtitles()
      mp.setOption('captions','track',pick.raw)
    }catch{}
-   setTimeout(sendState,120)
+   setTimeout(sendState,150)
  }
 
  window.addEventListener('message',e=>{
