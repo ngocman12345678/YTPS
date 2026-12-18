@@ -29,7 +29,7 @@ Chế độ này bật mặc định cho từng hồ sơ. Chọn **+ → biểu 
 - Trên Windows, WebView2 nhận yêu cầu giảm RAM của phần giao diện YouTube khi duyệt web mà không có video đang mở. Khi trở lại, ứng dụng khôi phục mức bình thường nếu cửa sổ đang hiển thị. Việc giảm RAM phụ thuộc WebView2 Runtime.
 - Chế độ này không xóa cookie hay dữ liệu đăng nhập, không đóng trình phát YouTube nền và không đặt giới hạn RAM cứng. Một trang đang hoạt động vẫn có thể dùng hàng trăm MB.
 
-Xem [phân tích RAM và cách đo Facebook](RAM-Facebook.md).
+Xem [phân tích RAM và cách đo Facebook](#ram-khi-giữ-15-đến-20-tab-và-phát-1080p).
 
 ### Facebook
 
@@ -103,6 +103,38 @@ python3 bench/web.py "build/Feather Tube.app" discard.jsonl --discard
 ## Lọc quảng cáo và theo dõi
 
 Mỗi tab mới bật sẵn bộ lọc. Dùng nút hình khiên để chuyển chế độ và tải lại trang nếu một tính năng không hoạt động. Danh sách cục bộ gồm 32 tên miền trong `ui/filters.txt` của mã nguồn. Các yêu cầu đến tên miền trong danh sách và tên miền con được lọc qua WKContentRuleList trên Mac, WebResourceRequested trên Windows. Không gửi lịch sử ra dịch vụ lọc. Bộ lọc không áp dụng cho trình phát YouTube, không lọc hết mọi quảng cáo, bài tài trợ hoặc theo dõi nằm trên cùng tên miền với trang. Một trang có thể rất nặng ngay cả khi bật bộ lọc.
+
+## RAM khi giữ 15 đến 20 tab và phát 1080p
+
+Trong **+ → biểu tượng sách bên phải nút Mở**, bật **Giữ trạng thái tab** và **Ultra Low RAM**. Hai tùy chọn dưới đây được lưu theo hồ sơ, mặc định tắt.
+
+- **Đọc GitHub nhẹ** áp dụng khi mở địa chỉ github.com trong tab mới. Ứng dụng giữ trang HTML, CSS, ảnh và liên kết, chặn các tập lệnh giao diện ở `github.githubassets.com/assets/`. Một số menu, thao tác tải thêm và trình sửa mã có thể không hoạt động. Muốn dùng đủ chức năng, tắt tùy chọn rồi mở địa chỉ trong tab mới. Các trang đã mở giữ nguyên trạng thái.
+- **Giữ chất lượng YouTube khi duyệt web** dừng việc tự chuyển sang chất lượng thấp khi sang tab web. Chọn 1080p trong trình phát trước khi chuyển tab. Nếu để Tự động, YouTube vẫn có thể đổi độ phân giải. Tắt tùy chọn khi chỉ nghe nhạc để giảm RAM và băng thông.
+
+Trên Mac M1, bài đo 15 tab có đọc GitHub nhẹ và phát 1080p trong 10 phút ghi nhận đỉnh 1.642,40 MB, giữ nguyên trang ở 30/30 lượt. [Báo cáo và phạm vi thử nghiệm trên máy này](build/checks/signed/Ket-qua.md).
+
+### Đo 10 phút với Facebook đã đăng nhập
+
+Chỉ dùng bài này nếu bạn muốn truy cập Facebook bằng **hồ sơ Cá nhân có sẵn trong Feather Tube**. Cần macOS 14 trở lên hoặc Windows x64 có WebView2, Python 3.10 trở lên. Đăng nhập trực tiếp trong ứng dụng trước khi đo nếu phiên đã hết hạn. Trên Windows, nên thoát phiên Feather Tube khác trước khi đo để tránh dùng chung tiến trình WebView2.
+
+Khi bật cờ `--signed-hd`, chỉ tab https://www.facebook.com/ dùng hồ sơ Cá nhân. Trình phát, GitHub và các tab tìm kiếm dùng kho tạm hoặc InPrivate. Đo bằng cửa sổ thử riêng, không sao chép cookie, không lưu nội dung bảng tin, thông tin tài khoản hay giá trị biểu mẫu. Bộ đo xác nhận đồng thời vùng bảng tin, điều khiển tài khoản và việc không có biểu mẫu đăng nhập. Các cờ xác nhận được kiểm tra lại mỗi lần quay về Facebook. Nếu Facebook thay đổi giao diện, bộ đo có thể không nhận ra phiên.
+
+Kịch bản mặc định mở 1 bảng tin, 11 kho mã GitHub, 2 trang kết quả tìm kiếm YouTube và 1 trình phát 1080p tắt tiếng. Cờ `--twenty` thêm 5 kho GitHub. Dùng `--full-web` để chạy đối chứng với tập lệnh GitHub đầy đủ. Cờ `--quick` chạy một vòng kiểm tra ngắn và không được tính là bài 10 phút. Mỗi lần dùng tên tệp mới.
+
+Trên Mac chạy từ thư mục gốc.
+
+```sh
+python3 bench/endurance.py "build/Feather Tube.app" mac-hd.jsonl --retained --signed-hd
+python3 bench/retained_report.py mac-hd.jsonl
+```
+
+Trên Windows, nhấp đúp **windows/dist/Benchmark-HD-Facebook.cmd** cho 15 tab hoặc chạy trong PowerShell.
+
+```powershell
+.\windows\dist\Benchmark-HD-Facebook.cmd --twenty
+```
+
+Tệp HTML, JSON và CSV được lưu cạnh nhật ký JSONL. Các lệnh không có `--signed-hd` vẫn dùng phiên tạm. Bài 10 phút bắt đầu khi cả 14 hoặc 19 trang web đã tải nội dung và video 1920 × 1080 đã tăng cả thời gian phát lẫn số khung hình trong nền. Bộ đo kiểm tra 30 hoặc 40 lượt quay lại trang. Điều kiện đạt gồm đỉnh RAM dưới 2.000 MB, không mất mẫu RAM, không có khoảng trống lấy mẫu quá 5 giây, video chạy 1080p ở mọi mẫu, không lỗi hay tạm dừng, không tải lại trang và không mất xác nhận Facebook. Số liệu chỉ phản ánh các mẫu đo. Bảng tin và tài nguyên của từng kho mã có thể khác nhau theo thời điểm.
 
 ## Đo 15 tab web và trình phát YouTube trong 10 phút
 

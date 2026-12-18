@@ -13,6 +13,7 @@ use webview2_com::{
     Microsoft::Web::WebView2::Win32::{
         ICoreWebView2_22, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT,
         COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
     },
     WebResourceRequestedEventHandler,
@@ -53,11 +54,14 @@ fn blocked(uri: &str) -> bool {
     })
 }
 
-fn install_filter(page: &WebView, ads: bool, saver: bool) -> Result<(), Box<dyn std::error::Error>> {
+fn install_filter(page: &WebView, ads: bool, saver: bool, github: bool) -> Result<(), Box<dyn std::error::Error>> {
     let core = page.webview();
     let env = page.environment();
     unsafe {
         let modern = core.cast::<ICoreWebView2_22>().ok();
+        if github {
+            core.AddWebResourceRequestedFilter(w!("https://github.githubassets.com/assets/*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT)?;
+        }
         if saver {
             for context in [COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE] {
                 core.AddWebResourceRequestedFilter(w!("*"), context)?;
@@ -83,10 +87,12 @@ fn install_filter(page: &WebView, ads: bool, saver: bool) -> Result<(), Box<dyn 
                     args.Request()?.Uri(&mut raw)?;
                     let uri = take_pwstr(raw);
                     let mut context = COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
-                    if saver { args.ResourceContext(&mut context)?; }
+                    if saver || github { args.ResourceContext(&mut context)?; }
+                    let github_script = github && context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT
+                        && uri.starts_with("https://github.githubassets.com/assets/");
                     let heavy = context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT
                         || context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE;
-                    if (ads && blocked(&uri)) || (saver && heavy && (uri.starts_with("https://") || uri.starts_with("http://"))) {
+                    if github_script || (ads && blocked(&uri)) || (saver && heavy && (uri.starts_with("https://") || uri.starts_with("http://"))) {
                         let response = env.CreateWebResourceResponse(
                             None,
                             403,
@@ -233,6 +239,7 @@ impl Browser {
         filter: bool,
         mobile: bool,
         saver: bool,
+        github: bool,
         ultra: bool,
         idle_shell: bool,
     ) -> Result<Self, Box<dyn std::error::Error>> {
@@ -255,8 +262,8 @@ impl Browser {
         }
         let page = builder.build_as_child(win)?;
         install_tab_menu(&page, proxy.clone(), id)?;
-        if filter || saver {
-            install_filter(&page, filter, saver)?;
+        if filter || saver || github {
+            install_filter(&page, filter, saver, github)?;
         }
         let core = page.webview();
         unsafe {
@@ -464,6 +471,8 @@ impl Browser {
         let Ok(id) = ticket.parse::<u64>() else {
             return;
         };
+        let facebook = probe && id == 1 && super::signed_hd();
+        let private = probe && !facebook;
         if action == "forget" {
             hidden.remove(&id);
             return;
@@ -483,7 +492,7 @@ impl Browser {
         }
         if let Some(flags) = action.strip_prefix("resume+") {
             let mut fields = flags.split('+');
-            let profile = fields.next().and_then(|p| profile_name(p, probe));
+            let profile = fields.next().and_then(|p| profile_name(p, private));
             if slot.is_none() && hidden.get(&id).is_some_and(|b| Some(&b.profile) == profile.as_ref()) {
                 let mut b = hidden.remove(&id).unwrap();
                 b.idle_shell = b.ultra && fields.any(|v| v == "idle");
@@ -584,11 +593,16 @@ impl Browser {
             let idle_shell = ultra && mode.split('+').any(|v| v == "idle");
             let mobile = mode.split('+').any(|v| v == "mobile");
             let saver = mode.split('+').any(|v| v == "save");
+            let github = mode.split('+').any(|v| v == "github")
+                && url.starts_with("https://github.com/");
             let mut fields = mode.split('+');
             let mode = fields.next().unwrap_or_default();
-            let Some(profile) = fields.next().and_then(|key| profile_name(key, probe)) else {
+            let Some(profile) = fields.next().and_then(|key| profile_name(key, private)) else {
                 return;
             };
+            if facebook && (url != "https://www.facebook.com/" || profile != "FeatherWeb-main") {
+                return;
+            }
             if !matches!(mode, "go" | "goRaw") {
                 return;
             }
@@ -598,7 +612,7 @@ impl Browser {
             }
             if !slot.as_ref().is_some_and(|b| b.id == id && b.profile == profile) {
                 slot.take();
-                match Self::new(win, shell, proxy, id, profile, probe, filter, mobile, saver, ultra, idle_shell) {
+                match Self::new(win, shell, proxy, id, profile, private, filter, mobile, saver, github, ultra, idle_shell) {
                     Ok(b) => {
                         *slot = Some(b);
                         let _ = shell.set_bounds(rect(win, true));

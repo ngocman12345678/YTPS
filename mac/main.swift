@@ -4,6 +4,7 @@ import WebKit
 let appID = "app.feather.tube"
 let baseURL = URL(string: "https://\(appID)/")!
 let probe = CommandLine.arguments.contains("--probe")
+let signedHD = probe && CommandLine.arguments.contains("--retained") && CommandLine.arguments.contains("--signed-hd")
 let loginStartURL = URL(string: "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F")!
 
 final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, NSWindowDelegate {
@@ -28,6 +29,17 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         hiddenTabs.removeAll()
     }
     private let webSessions = WebSessions(temporary: probe)
+    private lazy var facebookSessions = WebSessions(temporary: false)
+    // Only the first Facebook tab of the explicit signed-in test can use the
+    // app's main web profile. The shell, player and other tabs stay temporary.
+    private func dataStore(_ ticket: Int, _ profile: String, url: URL? = nil) -> WKWebsiteDataStore? {
+        if signedHD && ticket == 1 {
+            guard profile == "main", url == nil || url?.absoluteString == "https://www.facebook.com/",
+                  facebookSessions.persistent else { return nil }
+            return facebookSessions.store(for: profile)
+        }
+        return webSessions.store(for: profile)
+    }
     private func closeBrowser() {
         browser?.close()
         browser = nil
@@ -63,7 +75,7 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         let mode = parts[2].split(separator:"+")
         if mode.first == "resume" {
             guard browser == nil, mode.count >= 2, let tab = hiddenTabs[ticket],
-                  tab.page.configuration.websiteDataStore === webSessions.store(for: String(mode[1])) else {
+                  tab.page.configuration.websiteDataStore === dataStore(ticket, String(mode[1])) else {
                 view.evaluateJavaScript("webState(\(ticket),'',false,false,'error')")
                 return
             }
@@ -75,7 +87,7 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         }
         if let base = mode.first, ["go","goRaw"].contains(base), parts.count == 4 {
             guard let url = URL(string:String(parts[3])), Browser.allowed(url),
-                  mode.count >= 2, let store = webSessions.store(for: String(mode[1])) else { return }
+                  mode.count >= 2, let store = dataStore(ticket, String(mode[1]), url: url) else { return }
             closeWorker()
             closeLogin()
             if browser?.session != ticket || browser?.page.configuration.websiteDataStore !== store {
@@ -91,7 +103,7 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
                     lastCacheTrim = now
                     WebSessions.trim(store)
                 }
-                browser = Browser(session:ticket, shell:view, store:store, filter:!base.hasSuffix("Raw"), mobile:mode.contains("mobile"), saver:mode.contains("save"), ultra:mode.contains("ultra"))
+                browser = Browser(session:ticket, shell:view, store:store, filter:!base.hasSuffix("Raw"), mobile:mode.contains("mobile"), saver:mode.contains("save"), ultra:mode.contains("ultra"), github:mode.contains("github") && url.host == "github.com")
             }
             browser?.navigate(url)
             return
@@ -364,7 +376,7 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         attachShell()
         window.center()
         if probe {
-            window.title = "Feather Tube 1.0.1 · Tự đo RAM · Phiên tạm"
+            window.title = signedHD ? "Feather Tube · Đo RAM · Facebook Cá nhân" : "Feather Tube 1.0.1 · Tự đo RAM · Phiên tạm"
             if CommandLine.arguments.contains("--web-test") {
                 window.ignoresMouseEvents = true
                 window.level = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)

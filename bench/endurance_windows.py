@@ -4,10 +4,16 @@ import json, os, subprocess as sp, sys, tempfile, time
 from windows import measure
 
 def run(exe, dest, *flags):
-    if set(flags)-{'--retained','--quick'} or (flags and '--retained' not in flags):
+    if set(flags)-{'--retained','--quick','--signed-hd','--full-web','--twenty'} or (flags and '--retained' not in flags):
         raise SystemExit('Use --retained [--quick]')
+    if set(flags) & {'--full-web','--twenty'} and '--signed-hd' not in flags:
+        raise SystemExit('Use --retained --signed-hd with --full-web or --twenty')
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp, dest.open('x') as out:
         env=dict(os.environ,TEMP=tmp,TMP=tmp,WEBVIEW2_USER_DATA_FOLDER=str(Path(tmp)/'profile'))
+        if '--signed-hd' in flags:
+            # WebView2 must use Feather Tube's ordinary data directory to resolve the
+            # existing Facebook profile. The shell and remaining pages use InPrivate.
+            env.pop('WEBVIEW2_USER_DATA_FOLDER', None)
         proc=sp.Popen([str(exe),'--probe',*(flags or ['--endurance'])],env=env)
         log=Path(tmp)/f'FeatherTube-{proc.pid}.jsonl'
         t=time.monotonic()

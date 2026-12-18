@@ -375,6 +375,9 @@ body:not(.browsing) #tabBar{padding-bottom:5px;border-bottom:1px solid var(--lin
 <label class="auto-rail"><input type="checkbox" id="ultraRam" checked> Ultra Low RAM</label>
 <p>Tạm ngưng tác vụ của tab nền khi trang rảnh, giữ nguyên nội dung và hạn chế tải trước ảnh, video trên Facebook. Áp dụng cho tab mở mới hoặc tải lại sau khi nghỉ.</p>
 </div>
+<div class="row"><label class="auto-rail"><input type="checkbox" id="githubRead"> Đọc GitHub nhẹ</label>
+<label class="auto-rail"><input type="checkbox" id="keepQuality"> Giữ chất lượng YouTube khi duyệt web</label></div>
+<p>Đọc GitHub nhẹ chặn tập lệnh giao diện khi mở kho mã trong tab mới. Một số nút và trình sửa mã có thể không hoạt động. Giữ chất lượng video dùng thêm RAM và băng thông.</p>
 <div class="row"><label class="auto-rail"><input type="checkbox" id="mobileWeb"> Yêu cầu giao diện di động</label>
 <label class="auto-rail"><input type="checkbox" id="dataSaver"> Tiết kiệm dữ liệu</label></div>
 <p>Áp dụng khi mở hoặc đánh thức tab. Tiết kiệm dữ liệu chặn ảnh và phông web, có thể làm thiếu biểu tượng.</p>
@@ -1596,7 +1599,7 @@ $('#next').onclick=()=>take(0)
 window.addEventListener('pagehide',remember)
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)remember()
- if(current&&!activeProbe)setEconomy(webMode||document.hidden)
+ if(current&&!activeProbe)setEconomy(webMode?read(scope('keepQuality'))!==true:document.hidden)
 })
 document.addEventListener('keydown',e=>{
  if(!webMode&&current&&e.key==='Tab')bumpControls()
@@ -1848,7 +1851,7 @@ function openLibrary(){
  $('#webSessionNote').textContent=window.featherTemporaryWeb
    ?'Dữ liệu trang web chỉ được giữ trong lần mở ứng dụng này.'
    :'Cookie và dữ liệu trang web được lưu riêng trong hồ sơ '+active.name+'. Để kết thúc phiên, hãy đăng xuất trên trang web.'
- for(const key of ['keepHistory','keepTabs','mobileWeb','dataSaver'])$('#'+key).checked=read(scope(key))===true
+ for(const key of ['keepHistory','keepTabs','mobileWeb','dataSaver','githubRead','keepQuality'])$('#'+key).checked=read(scope(key))===true
  $('#webFind').value=''
  renderLinks()
  $('#webFind').focus()
@@ -1860,7 +1863,11 @@ $('#webFind').oninput=renderLinks
 $('#listStars').onclick=()=>{linkList='webStars';renderLinks()}
 $('#listVisits').onclick=()=>{linkList='webVisits';renderLinks()}
 $('#clearVisits').onclick=()=>{save(scope('webVisits'),[]);renderLinks()}
-for(const key of ['mobileWeb','dataSaver'])$('#'+key).onchange=e=>save(scope(key),e.target.checked)
+$('#keepQuality').onchange=e=>{
+ save(scope('keepQuality'),e.target.checked)
+ if(current&&webMode)setEconomy(!e.target.checked)
+}
+for(const key of ['mobileWeb','dataSaver','githubRead'])$('#'+key).onchange=e=>save(scope(key),e.target.checked)
 $('#keepLive').onchange=e=>{
  save(scope('keepLive'),e.target.checked)
  showTabPolicy()
@@ -2125,7 +2132,7 @@ function enterWeb(requested=null){
  if(webMode)return
  const selected=tabs.includes(requested)?requested:activeTab||restoreWebTabs()
  webMode=true
- if(current)setEconomy(true)
+ if(current)setEconomy(read(scope('keepQuality'))!==true)
  if(ultraEnabled()){
    relatedCache.clear()
    if(!current)relatedSeed=[]
@@ -2160,9 +2167,10 @@ function navigateWeb(text,wake=false){
  if(autoLite(url)||routeFacebook(url))return
  fbButton()
  const options=(read(scope('mobileWeb'))===true?'+mobile':'')+(read(scope('dataSaver'))===true?'+save':'')
+ const github=read(scope('githubRead'))===true&&new URL(url).hostname==='github.com'?'+github':''
  const memory=ultraEnabled()?(current?'+ultra':'+ultra+idle'):''
  if(keepLive())activeTab.live=webSession
- webCommand('go'+(activeTab.filter?'':'Raw')+'+'+active.id+options+memory+':'+url)
+ webCommand('go'+(activeTab.filter?'':'Raw')+'+'+active.id+options+github+memory+':'+url)
 }
 function showYouTube(replacing=false){
  cancelLite()

@@ -12,5 +12,5 @@ $loader = Get-ChildItem (Join-Path $release 'build') -Recurse -Filter WebView2Lo
 if ($loader) { Copy-Item $loader.FullName $bundle }
 New-Item -Force -ItemType Directory (Join-Path $bundle 'bench') | Out-Null
 Copy-Item '../bench/windows.py','../bench/report.py','../bench/live.py','../bench/endurance.html','../bench/endurance_windows.py','../bench/endurance_report.py','../bench/retained_report.py','../bench/web_windows.py','../bench/ultra_report.py','../bench/tabs_report.py','../bench/switch.py' (Join-Path $bundle 'bench')
-Copy-Item 'Benchmark-1080p.cmd','Benchmark-16-tabs.cmd' $bundle
+Copy-Item 'Benchmark-1080p.cmd','Benchmark-16-tabs.cmd','Benchmark-HD-Facebook.cmd' $bundle
 Write-Output $bundle

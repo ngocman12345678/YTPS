@@ -28,6 +28,10 @@ use wry::{
 const HOME_PAGE: &str = "https://app.feather.tube/index.html";
 const LOGIN_URL: &str = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F";
 
+fn signed_hd() -> bool {
+    ["--probe", "--retained", "--signed-hd"].iter().all(|flag| env::args().any(|arg| arg == *flag))
+}
+
 fn external(url: &str) {
     if [
         "https://www.youtube.com/",
@@ -111,7 +115,7 @@ enum Action {
     OpenLinkTab(u64, String),
     PlaybackTime(u64, u32, i32),
     Offset(u64, i32, bool),
-    ProbeDocument(u64, [u64; 5]),
+    ProbeDocument(u64, [u64; 9]),
     WebState(u64, Option<&'static str>),
     Float(bool),
     Compact(bool),
@@ -216,7 +220,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let sender = event_loop.create_proxy();
     let worker_sender = sender.clone();
     let window = WindowBuilder::new()
-        .with_title("Feather Tube 1.0.1")
+        .with_title(if signed_hd() { "Feather Tube · Đo RAM · Facebook Cá nhân" } else { "Feather Tube 1.0.1" })
         .with_inner_size(if env::args().any(|a| a == "--compact") {
             LogicalSize::new(720, 480)
         } else {
@@ -254,7 +258,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let navigation = env::args().any(|a| matches!(a.as_str(), "--navigate-normal" | "--navigate-ultra"));
         let driver = if retained_probe {
             let quick = env::args().any(|a| a == "--quick");
-            format!("if(window===top && location.href==='{}')window.addEventListener('DOMContentLoaded',()=>{{window.ftQuick={}; {} }},{{once:true}})",HOME_PAGE,quick,include_str!("../../bench/retained.js"))
+            let full = env::args().any(|a| a == "--full-web");
+            let twenty = env::args().any(|a| a == "--twenty");
+            let scenario = if signed_hd() { include_str!("../../bench/signed.js") } else { include_str!("../../bench/retained.js") };
+            format!("if(window===top && location.href==='{}')window.addEventListener('DOMContentLoaded',()=>{{window.ftQuick={};window.ftFullWeb={};window.ftTwenty={}; {} }},{{once:true}})",HOME_PAGE,quick,full,twenty,scenario)
         } else if env::args().any(|a| matches!(a.as_str(), "--keep" | "--discard")) {
             let keep = env::args().any(|a| a == "--keep");
             format!("if(window===top && location.href==='{}')window.addEventListener('DOMContentLoaded',()=>{{window.ftLiveTabs={}; {} }},{{once:true}})",HOME_PAGE,keep,include_str!("../../bench/live_tabs.js"))

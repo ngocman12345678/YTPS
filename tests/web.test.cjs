@@ -714,3 +714,41 @@ test('unopened background links stay lazy and are freed separately when viewing 
  f.selectTab(b)
  assert.equal(f.messages.at(-1),'web:2:resume+main')
 })
+
+test('GitHub reading mode is opt-in and never filters scripts on unrelated tabs',()=>{
+ const prefs={keepLive:true,ultraRam:true}
+ const f=fixture(null,false,prefs)
+ f.enterWeb();f.navigateWeb('github.com/rust-lang/rust')
+ assert.doesNotMatch(f.messages.at(-1),/\+github/)
+ f.openLibrary()
+ f.$('#githubRead').onchange({target:{checked:true}})
+ assert.equal(prefs.githubRead,true)
+ f.navigateWeb('github.com/microsoft/vscode')
+ assert.match(f.messages.at(-1),/go\+main\+github\+ultra\+idle:https:\/\/github.com/)
+ for(const url of ['github.com.example.org','example.org/github.com','www.facebook.com','www.youtube.com']){
+   f.newWebTab();f.navigateWeb(url)
+   assert.doesNotMatch(f.messages.at(-1),/\+github/)
+ }
+ const count=f.messages.filter(m=>m.includes(':go')).length
+ f.selectTab(f.state().tabs[1])
+ assert.equal(f.messages.at(-1),'web:2:resume+main+idle')
+ assert.equal(f.messages.filter(m=>m.includes(':go')).length,count)
+})
+
+test('keeping chosen video quality prevents economy without changing the saved selection',()=>{
+ const prefs={keepQuality:true,keepLive:true,quality:'hd1080'}
+ const f=fixture(false,false,prefs)
+ f.enterWeb()
+ assert.deepEqual(f.quality,[false])
+ f.navigateWeb('www.facebook.com')
+ const first=f.state().activeTab
+ f.openLibrary()
+ assert.equal(f.$('#keepQuality').checked,true)
+ f.$('#keepQuality').onchange({target:{checked:false}})
+ assert.equal(f.quality.at(-1),true)
+ f.$('#keepQuality').onchange({target:{checked:true}})
+ assert.equal(f.quality.at(-1),false)
+ f.selectTab(first)
+ assert.equal(f.messages.at(-1),'web:1:resume+main')
+ assert.equal(prefs.quality,'hd1080')
+})

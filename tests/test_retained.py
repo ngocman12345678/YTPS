@@ -33,6 +33,31 @@ def fixture(windows=False):
     return rows
 
 
+def signed_fixture(count=14):
+    base = fixture()
+    start = 30000
+    def row(t, *events):
+        return dict(s=t, events=list(events), processes=base[0]['processes'].copy(), mb=1800.0)
+    def tab(i):
+        host=HOSTS[0] if i==0 else HOSTS[2] if i in (4,11) else HOSTS[1]
+        return dict(index=i,host=host,ticket=i+1,data=[8000,i+101,1,0,0,int(i==0),0,0,1])
+    rows=[row(0,dict(label='config',short=False,signedHD=True,githubRead=True,webTabs=count))]
+    for i in range(count):
+        rows.append(row(1+i,dict(label='setup',**tab(i)),dict(finished=i+1)))
+    for t in range(600):
+        events=[]
+        if not t:
+            events.append(dict(label='begin',stamp=start,n=count))
+        slot=600//(count*2+2)
+        if not t%slot:
+            step=t//slot
+            index=step%count if step<count*2 else count*2+1-step
+            events.append(dict(label='visit',step=step,hd=True,n=count,**tab(index)))
+        events.append(dict(paused=False,position=t,frames=t*30,ready=4,width=1920,height=1080,stamp=start+1000*t))
+        rows.append(row(t+30,*events))
+    return rows+[row(630,dict(label='end',stamp=start+600000,ms=600000,n=count)),row(635,dict(label='pass'))]
+
+
 class RetainedTest(unittest.TestCase):
     def test_timed_window_and_roles(self):
         for windows in (False,True):
@@ -65,6 +90,31 @@ class RetainedTest(unittest.TestCase):
         self.assertEqual(result['problems'],[[1,'unverified']])
         self.assertEqual(result['memory_mb']['missing'],1)
         self.assertEqual(result['memory_mb']['mean'],100)
+
+    def test_signed_hd_rejects_even_one_failed_sample(self):
+        for count in (14,19):
+            rows=signed_fixture(count)
+            stats,samples=analyze(rows)
+            self.assertTrue(stats['goal_met'])
+            self.assertIn(f'{count+1} tab',report(stats,samples))
+            self.assertEqual(stats['fb_checks'],4)
+            rows[100]['events'][-1]['height']=720
+            self.assertFalse(analyze(rows)[0]['goal_met'])
+            rows[100]['events'][-1]['height']=1080
+            rows[101]['mb']=2000
+            self.assertFalse(analyze(rows)[0]['goal_met'])
+
+    def test_missing_login_gap_and_reloaded_tab(self):
+        rows=signed_fixture()
+        rows[1]['events'][0]['data'][5]=0
+        with self.assertRaises(ValueError):
+            analyze(rows)
+        rows=signed_fixture()
+        rows[102]['events'].append({'finished':2})
+        self.assertFalse(analyze(rows)[0]['goal_met'])
+        rows=signed_fixture()
+        del rows[101:111]
+        self.assertFalse(analyze(rows)[0]['goal_met'])
 
     def test_incomplete_runs_rejected(self):
         rows=fixture()

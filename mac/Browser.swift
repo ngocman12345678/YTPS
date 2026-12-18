@@ -107,8 +107,8 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
     private var preparing = false
     private var failed = false
 
-    private func installFilter(filter: Bool, saver: Bool) {
-        let key = "FeatherWeb-1-\(filter)-\(saver)"
+    private func installFilter(filter: Bool, saver: Bool, github: Bool) {
+        let key = "FeatherWeb-2-\(filter)-\(saver)-\(github)"
         if let rules = Self.compiled[key] {
             page.configuration.userContentController.add(rules)
             return
@@ -120,6 +120,9 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
             return ["trigger":["url-filter":"^https?://([^/]+[.])?" + host + "[/:]"],"action":["type":"block"]]
         }
         if !filter { rules.removeAll() }
+        if github {
+            rules.append(["trigger":["url-filter":"^https://github[.]githubassets[.]com/assets/","resource-type":["script"],"if-domain":["github.com"]],"action":["type":"block"]])
+        }
         if saver {
             rules.append(["trigger":["url-filter":"^https?://","resource-type":["image","font"]],"action":["type":"block"]])
         }
@@ -181,7 +184,7 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         page.load(URLRequest(url:url))
     }
 
-    init(session: Int, shell: WKWebView, store: WKWebsiteDataStore, filter: Bool, mobile: Bool, saver: Bool, ultra: Bool) {
+    init(session: Int, shell: WKWebView, store: WKWebsiteDataStore, filter: Bool, mobile: Bool, saver: Bool, ultra: Bool, github: Bool = false) {
         self.session = session
         self.ultra = ultra
         detachWhenHidden = ultra && !(probe && CommandLine.arguments.contains("--attached"))
@@ -213,7 +216,7 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         // Only the browser page is added and removed. The top 112 pt belong to the shell.
         shell.superview?.addSubview(page, positioned: .above, relativeTo: shell)
         if mobile { page.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" }
-        if filter || saver { installFilter(filter:filter, saver:saver) }
+        if filter || saver || github { installFilter(filter:filter, saver:saver, github:github) }
         observations = [
             page.observe(\.url) { [weak self] _,_ in self?.report() },
             page.observe(\.canGoBack) { [weak self] _,_ in self?.report() },

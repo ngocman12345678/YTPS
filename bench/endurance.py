@@ -5,10 +5,14 @@ from mac import measure,processes
 import signal
 app=Path(sys.argv[1]).resolve()
 flags=set(sys.argv[3:])
-if flags-{'--retained','--quick','--attached'} or (flags and '--retained' not in flags):
+if flags-{'--retained','--quick','--attached','--signed-hd','--check-fb','--full-web','--twenty'} or (flags and '--retained' not in flags):
     raise SystemExit('Use --retained [--quick] [--attached]')
-driver=Path(__file__).with_name('retained.js' if flags else 'endurance.js')
-options='window.ftQuick='+json.dumps('--quick' in flags)+';window.ftAttached='+json.dumps('--attached' in flags)+';'
+if flags & {'--check-fb','--full-web','--twenty'} and '--signed-hd' not in flags:
+    raise SystemExit('Use --retained --signed-hd with --check-fb, --full-web or --twenty')
+if '--attached' in flags and '--signed-hd' in flags:
+    raise SystemExit('--attached is only for public-page tests')
+driver=Path(__file__).with_name('signed.js' if '--signed-hd' in flags else 'retained.js' if flags else 'endurance.js')
+options='window.ftTwenty='+json.dumps('--twenty' in flags)+';window.ftFullWeb='+json.dumps('--full-web' in flags)+';window.ftCheckFB='+json.dumps('--check-fb' in flags)+';window.ftQuick='+json.dumps('--quick' in flags)+';window.ftAttached='+json.dumps('--attached' in flags)+';'
 with tempfile.TemporaryDirectory() as tmp, Path(sys.argv[2]).open('x') as out:
     root=Path(tmp).resolve()/'Feather Tube.app'
     sp.run(['ditto',app,root],check=True)
@@ -18,7 +22,7 @@ with tempfile.TemporaryDirectory() as tmp, Path(sys.argv[2]).open('x') as out:
     exe=str(root/'Contents/MacOS/FeatherTube')
     logPath=Path(tmp)/'stats.log'
     with logPath.open('w+b') as log:
-        sp.run(['open','-g','-n','--stdout',str(logPath),str(root),'--args','--probe','--web-test',*sorted(flags)],check=True)
+        sp.run(['open','-g','-n','--stdout',str(logPath),str(root),'--args','--probe',*sorted(flags),'--web-test'],check=True)
         for _ in range(60):
             found=[n for n,path in processes().items() if path==exe]
             if len(found)==1:break

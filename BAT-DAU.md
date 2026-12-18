@@ -34,6 +34,8 @@ Chạy `python3 tests/test_retained.py` hoặc `py -3 tests/test_retained.py` đ
 
 Trên Mac, chạy thêm `sh tests/web-sessions.sh` để kiểm tra bảng tin mô phỏng và việc giữ đăng nhập khi Ultra Low RAM dọn bộ nhớ. Bài thử chạy ngoại tuyến bằng ứng dụng thử riêng với cookie giả, mở lại qua ba tiến trình và xác minh việc đăng xuất. macOS 13 chỉ kiểm tra chế độ tạm.
 
+Bài [đo Facebook đã đăng nhập và phát 1080p](README.md#ram-khi-giữ-15-đến-20-tab-và-phát-1080p) dùng hồ sơ Cá nhân cho trang Facebook khi người chạy chủ động chọn. Kiểm thử ngoại tuyến không truy cập hồ sơ này.
+
 ## Cấu trúc dự án
 
 - `ui/` chứa giao diện và trình phát dùng chung.
