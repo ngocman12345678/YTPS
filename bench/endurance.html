@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feather Tube 1.0 · 16 tab trong 10 phút</title>
+<style>
+:root{color-scheme:light;--ink:#102e3a;--dim:#466276;--a:#007765;--edge:#d4e1e4}
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(100%,1040px);padding:38px clamp(15px,4vw,40px) 80px;font:16px/1.6 system-ui;color:var(--ink);background:#fbfdfd}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--a);font-weight:650;font-size:13px}
+header span{color:var(--dim);text-align:right}h1{font-size:clamp(26px,4.5vw,42px);letter-spacing:-1.2px;line-height:1.15;margin:26px 0 12px}
+h2{font-size:22px;line-height:1.2;margin:36px 0 12px}p{margin:8px 0 18px;color:var(--dim)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:25px 0}
+.metrics div{padding:14px 16px;background:#e6f4ef;border-radius:12px;color:#245b56;font-size:13px}
+.metrics div:first-child{background:#103e43;color:white}
+strong{display:block;font-size:clamp(18px,3vw,26px);font-weight:700;font-variant-numeric:tabular-nums}
+figure{margin:0;padding:14px 12px;background:white;border:1px solid var(--edge);border-radius:12px}
+canvas{width:100%;height:255px;display:block;touch-action:pan-y}
+input{display:block;width:calc(100% - 68px);margin:6px 0 8px 50px;accent-color:var(--a)}
+output{min-height:26px;color:var(--a);font-weight:600}figcaption,small{font-size:13px;color:var(--dim)}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:9px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--edge)}
+td:first-child,th:first-child{text-align:left}th{background:#e7f1f3}tr:hover{background:#edf7f5}
+summary{cursor:pointer;color:var(--a);font-weight:650;padding:9px 0}
+footer{border-top:1px solid var(--edge);margin-top:26px;padding-top:18px}a{color:var(--a)}
+@media(max-width:700px){.metrics{grid-template-columns:1fr 1fr}header{font-size:12px}figure{padding:9px}}
+@media print{details>*{display:block}body{font-size:12px}figure,.wrap{break-inside:avoid}input{display:none}}
+</style>
+<header>FEATHER TUBE 1.0 <span>__platform__</span></header>
+<h1>16 tab trong 10 phút</h1>
+<p>Luân phiên giữa video 1080p và Nghe + Web. Mỗi lần chỉ một trang web hoạt động. Tất cả 16 địa chỉ đã được tải trước khi bắt đầu đo.</p>
+<div class="metrics"><div>RAM trung vị<strong>__median__ MB</strong></div><div>RAM đỉnh<strong>__peak__ MB</strong></div><div>Về video<strong>__up__</strong></div><div>Hạ chất lượng<strong>__down__</strong></div></div>
+<figure>
+<canvas aria-label="Tổng RAM theo thời gian và đường mốc 200 MB"></canvas>
+<input type="range" min="0" value="0" step="1" aria-label="Chọn mẫu RAM">
+<output></output>
+<figcaption>Kéo thanh trượt để xem từng mẫu. Đường cam đứt đoạn đánh dấu 200 MB. __under__/__valid__ mẫu hợp lệ nằm dưới mốc này.</figcaption>
+</figure>
+<h2>RAM theo tác vụ · MB</h2>
+__memory__
+<p><small>Đã ghi __valid__/__total__ mẫu RAM hợp lệ trong __duration__ giây. Khoảng cách lớn nhất giữa hai lần đo là __gap__ giây. P95 là mức mà 95% số mẫu không vượt quá. Đỉnh ngắn giữa hai lần lấy mẫu có thể bị bỏ sót.</small></p>
+<h2>Chất lượng và phát liên tục</h2>
+<p>__switches__/8 lần chuyển được xác nhận trong thời hạn. Thời gian đo từ lúc chuyển chế độ đến khi mẫu video cho thấy độ phân giải đích. Hai chỉ số phía trên là trung vị. Khi nghe, mục tiêu là mức thấp nhất có sẵn và bài thử chấp nhận tối đa 360p.</p>
+__timings__
+<p><b>__health__</b> Giữa mẫu đầu và cuối, video tiến __span__ giây. Vị trí phát tiến lên trong __positions__/__pairs__ cặp mẫu liên tiếp. Bộ đếm khung hình cùng tăng trong __frames__ cặp. Có __resets__ lần bộ đếm giảm trùng lúc thay đổi độ phân giải. Trong __n__ mẫu video, có __faults__ mẫu tạm dừng, lỗi, thiếu dữ liệu phát hoặc ghi nhận quảng cáo.</p>
+<h2>Khôi phục cuộn</h2>
+<p>__scroll__/14 trang khớp cả vị trí đặt trước, vị trí đã lưu và vị trí đo khi mở lại. Số lần không xác nhận được trang đã tải trong thời hạn là __errors__.</p>
+<details><summary>Xem từng tab Wikipedia</summary>__restore__</details>
+<h2>Điều kiện thử</h2>
+<p>Facebook là trang đăng nhập công khai, GitHub là trang chủ và 14 tab còn lại là bài viết Wikipedia tiếng Anh. YouTube phát video XKHEtdqhLK8 tắt tiếng trong phiên tạm. Bộ lọc quảng cáo và theo dõi được bật. Chưa kiểm tra âm thanh ra loa.</p>
+<p>Mẫu video cách nhau khoảng 2 giây. Các gián đoạn ngắn có thể không xuất hiện trong nhật ký. Đo tổng ứng dụng và nhóm tiến trình WebView. Một MB bằng 1.000.000 byte. Lượt thử này không đo việc giữ 16 trang chạy đồng thời.</p>
+<footer><a href="__csv__">Dữ liệu CSV</a> · <a href="__log__">Nhật ký gốc JSONL</a></footer>
+<script>
+const {samples,modes,top:limit}=__chart__
+const canvas=document.querySelector('canvas'),slider=document.querySelector('input'),out=document.querySelector('output')
+slider.max=samples.length-1
+const format=v=>v.toFixed(2).replace('.',',')
+function render(){
+ const d=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight
+ canvas.width=w*d;canvas.height=h*d
+ const c=canvas.getContext('2d')
+ c.scale(d,d);c.font='12px system-ui'
+ const x=t=>50+(w-68)*t/600,y=m=>h-27-(h-44)*m/limit
+ c.textAlign='right';c.fillStyle='#536c7d';c.lineWidth=1
+ for(let n=0;n<=limit;n+=50){
+   c.strokeStyle=n===200?'#dc6438':'#e1e9ed'
+   c.setLineDash(n===200?[5,4]:[])
+   c.beginPath();c.moveTo(x(0),y(n));c.lineTo(x(600),y(n));c.stroke();c.fillText(n,40,y(n)+4)
+ }
+ c.setLineDash([]);c.textAlign='center'
+ for(let n=0;n<=10;n+=w<600?2:1)c.fillText(n+'′',x(n*60),h-6)
+ c.beginPath();c.strokeStyle='#008877';c.lineWidth=1.7
+ let gap=true
+ for(const [t,mode,m]of samples){
+   if(!m){gap=true;continue}
+   if(gap)c.moveTo(x(t),y(m));else c.lineTo(x(t),y(m))
+   gap=false
+ }
+ c.stroke()
+ const [time,mode,mb,count]=samples[Number(slider.value)]
+ c.strokeStyle='#173145';c.lineWidth=1;c.beginPath();c.moveTo(x(time),17);c.lineTo(x(time),h-27);c.stroke()
+ if(mb){c.beginPath();c.arc(x(time),y(mb),4.5,0,2*Math.PI);c.fillStyle='#173145';c.fill()}
+ out.textContent=[format(time)+' s',modes[mode],mb?format(mb)+' MB':'Thiếu mẫu',count+' tiến trình'].join(' · ')
+}
+canvas.onpointermove=canvas.onpointerdown=e=>{
+ const t=Math.min(600,Math.max(0,(e.offsetX-50)*600/(canvas.clientWidth-68)))
+ slider.value=samples.reduce((best,r,i)=>Math.abs(r[0]-t)<Math.abs(samples[best][0]-t)?i:best,0)
+ render()
+}
+slider.oninput=render;window.onresize=render;render()
+</script>
+</html>
