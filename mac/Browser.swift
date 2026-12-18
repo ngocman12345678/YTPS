@@ -29,9 +29,52 @@ private final class LinkWebView: WKWebView {
     }
 }
 
-// No YouTube scripts, application message handlers or persistent account store.
+// Web browsing never shares the default store used by the shell and the
+// YouTube player. A profile outlives its tabs, including the last open tab.
+@MainActor
+final class WebSessions {
+    private var stores = [String: WKWebsiteDataStore]()
+    let persistent: Bool
+
+    init(temporary: Bool) {
+        if #available(macOS 14.0, *) { persistent = !temporary }
+        else { persistent = false }
+    }
+
+    static func identifier(_ profile: String) -> UUID? {
+        if profile == "main" { return UUID(uuidString: "7897cdf6-5ae6-4a41-b304-1bb7cd1ad03e") }
+        // Preserve all 13 decimal digits of the local profile ID in a
+        // dedicated UUID namespace, independent of its display name.
+        guard profile.utf8.count == 13, profile.utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
+        return UUID(uuidString: "b8464fad-3988-453d-a10\(profile.prefix(1))-\(profile.suffix(12))")
+    }
+
+    // Clear only the in-memory resource cache. Never remove cookies,
+    // local storage, service workers or the persistent profile.
+    static func trim(_ store: WKWebsiteDataStore, completion: @escaping @MainActor @Sendable () -> Void = {}) {
+        store.removeData(ofTypes: [WKWebsiteDataTypeMemoryCache], modifiedSince: .distantPast, completionHandler: completion)
+    }
+
+    func store(for profile: String) -> WKWebsiteDataStore? {
+        guard let id = Self.identifier(profile) else { return nil }
+        if let store = stores[profile] { return store }
+        let store: WKWebsiteDataStore
+        if #available(macOS 14.0, *), persistent {
+            store = WKWebsiteDataStore(forIdentifier: id)
+        } else {
+            store = .nonPersistent()
+        }
+        stores[profile] = store
+        return store
+    }
+}
+
+// No YouTube scripts or application message handlers in remote pages.
 final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
     let session: Int
+    private let ultra: Bool
+    private var lastSite: String?
+    private let detachWhenHidden: Bool
     let page: WKWebView
     weak var shell: WKWebView?
     private var observations = [NSKeyValueObservation]()
@@ -138,8 +181,10 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         page.load(URLRequest(url:url))
     }
 
-    init(session: Int, shell: WKWebView, store: WKWebsiteDataStore, music: Bool, filter: Bool, mobile: Bool, saver: Bool) {
+    init(session: Int, shell: WKWebView, store: WKWebsiteDataStore, filter: Bool, mobile: Bool, saver: Bool, ultra: Bool) {
         self.session = session
+        self.ultra = ultra
+        detachWhenHidden = ultra && !(probe && CommandLine.arguments.contains("--attached"))
         self.shell = shell
         let config = WKWebViewConfiguration()
         #if compiler(>=6.3)
@@ -147,25 +192,26 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
             config.defaultWebpagePreferences.securityRestrictionMode = .maximizeCompatibility
         }
         #endif
+        if #available(macOS 14.0, *), detachWhenHidden {
+            config.preferences.inactiveSchedulingPolicy = .suspend
+        }
         config.websiteDataStore = store
         config.mediaTypesRequiringUserActionForPlayback = .all
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         let rect = shell.bounds
-        let inset: CGFloat = music ? 260 : 0
         config.userContentController.addUserScript(LinkWebView.rememberContextLink)
-        page = LinkWebView(frame: NSRect(x: inset, y: 0, width: rect.width-inset, height: max(0,rect.height-112)), configuration: config)
+        if ultra, let url = Bundle.main.url(forResource:"ultra",withExtension:"js"),
+           let code = try? String(contentsOf:url,encoding:.utf8) {
+            config.userContentController.addUserScript(WKUserScript(source:code, injectionTime:.atDocumentStart, forMainFrameOnly:true, in:.defaultClient))
+        }
+        page = LinkWebView(frame: NSRect(x: 0, y: 0, width: rect.width, height: max(0,rect.height-112)), configuration: config)
         super.init()
         page.autoresizingMask = [.width, .height]
         page.navigationDelegate = self
         page.uiDelegate = self
-        page.allowsBackForwardNavigationGestures = true
-        // Give each WKWebView its own region. Web content cannot cover the address bar.
-        let container = NSView(frame: rect)
-        shell.window?.contentView = container
-        shell.frame = music ? rect : NSRect(x: 0, y: rect.height-112, width: rect.width, height:112)
-        shell.autoresizingMask = music ? [.width,.height] : [.width,.minYMargin]
-        container.addSubview(shell)
-        container.addSubview(page)
+        page.allowsBackForwardNavigationGestures = !ultra
+        // Only the browser page is added and removed. The top 112 pt belong to the shell.
+        shell.superview?.addSubview(page, positioned: .above, relativeTo: shell)
         if mobile { page.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" }
         if filter || saver { installFilter(filter:filter, saver:saver) }
         observations = [
@@ -175,19 +221,38 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         ]
     }
 
+    // A retained view keeps its document. Detach it to let WebKit suspend idle
+    // work and release display surfaces. The independent player stays attached.
+    func setForeground(_ visible: Bool) {
+        if visible {
+            if page.superview == nil, let shell {
+                page.frame = NSRect(x:0, y:0, width:shell.bounds.width, height:max(0,shell.bounds.height-112))
+                shell.superview?.addSubview(page, positioned:.above, relativeTo:shell)
+            }
+            page.isHidden = false
+            report()
+        } else {
+            if let shell { shell.window?.makeFirstResponder(shell) }
+            page.isHidden = true
+            if detachWhenHidden { page.removeFromSuperview() }
+        }
+    }
+
     func close() {
         observations.removeAll()
         page.navigationDelegate = nil
         page.uiDelegate = nil
         page.stopLoading()
         page.removeFromSuperview()
-        if let shell, let window = shell.window {
-            shell.removeFromSuperview()
-            shell.autoresizingMask = [.width, .height]
-            window.contentView = shell
+        if !page.isHidden, let shell, let window = shell.window {
             window.makeFirstResponder(shell)
         }
         shell = nil
+        if ultra {
+            let store = page.configuration.websiteDataStore
+            // Run after releasing the old view, not on every scroll or SPA update.
+            DispatchQueue.main.async { WebSessions.trim(store) }
+        }
     }
 
     func report(_ state: String? = nil, destination: URL? = nil) {
@@ -195,6 +260,7 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
             status = state
             targetHost = destination?.host ?? ""
         }
+        guard !page.isHidden else { return }
         let address = Self.allowed(page.url) ? page.url!.absoluteString : ""
         shell?.callAsyncJavaScript("webState(ticket,addr,back,next,state,host)",
             arguments: ["ticket":session,"addr":address,"back":page.canGoBack,"next":page.canGoForward,"state":status,"host":targetHost],
@@ -259,8 +325,15 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { report("loading") }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if ultra, let host = webView.url?.host, host != lastSite {
+            // Release previous-site resources after cross-site navigation.
+            if lastSite != nil { WebSessions.trim(webView.configuration.websiteDataStore) }
+            lastSite = host
+        }
         report("ready")
-        if probe, ["www.facebook.com","github.com","example.com"].contains(page.url?.host ?? "") {
+        if probe, CommandLine.arguments.contains("--retained") {
+            print("{\"finished\":\(session)}"); fflush(stdout)
+        } else if probe, ["www.facebook.com","github.com","example.com"].contains(page.url?.host ?? "") {
             // Record limited evidence from the public test page, never content from normal browsing.
             let ticket = session
             webView.evaluateJavaScript("({host:location.hostname,siteOK:/^(GitHub|Facebook|Example Domain)/i.test(document.title),chars:document.body?.innerText.length||0,login:!!document.querySelector('input[type=password]')})",in:nil,in:.defaultClient) { result in

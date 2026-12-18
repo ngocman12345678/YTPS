@@ -9,7 +9,7 @@ setTimeout(async()=>{
    const frame=$('#player')?.getBoundingClientRect()
    sendHost('stats:'+JSON.stringify({label,stamp:now(),elapsed:begin?(now()-begin)/1000:null,
      step,session:webSession,n:tabs.length,index:tabs.indexOf(activeTab),host:webURL?new URL(webURL).hostname:'',
-     listening,position:sample?.position,h:sample?.height,frames:sample?.frames,
+     listening:webMode&&!!current,position:sample?.position,h:sample?.height,frames:sample?.frames,
      target:appliedQuality,decodedHeight,w:frame?.width,playerHeight:frame?.height,...extra}))
  }
  const prev=webState
@@ -43,7 +43,7 @@ setTimeout(async()=>{
    openVideo({id:'XKHEtdqhLK8',start:0},true)
    if(!await wait(hd,40000))throw Error('initial HD')
    log('hd')
-   enterWeb(true)
+   enterWeb()
    for(let i=0;i<urls.length;i++){
      if(i)newWebTab()
      status=''
@@ -68,10 +68,10 @@ setTimeout(async()=>{
      await pause(Math.max(0,begin+step*30000-now()))
      const started=now()
      status=''
-     const change=i<0||!listening
+     const change=i<0||!webMode
      if(i<0)exitWeb()
-     else if(!listening){
-       enterWeb(true)
+     else if(!webMode){
+       enterWeb()
        if(activeTab!==tabs[i])selectTab(tabs[i])
      }else selectTab(tabs[i])
      log('switch',{to:i})

@@ -38,7 +38,7 @@ def analyze(path,platform,compact=False):
     span=times[-1]
     below_limit=len(valid)==len(rows)==under and largest_gap<=10
     passed=span>=600 and times[0]==0 and below_limit
-    title='Feather Tube 1.0 · '+html.escape(platform)
+    title='Feather Tube 1.0.1 · '+html.escape(platform)
     layout='Cửa sổ nổi' if rows[0].get('floating') else ('Cửa sổ gọn 720 × 480' if compact or rows[0].get('compact') else 'Cửa sổ chính 960 × 620')
     title+=' · '+layout
     metric='Physical footprint' if platform=='macOS' else 'Private working set'

@@ -1,6 +1,6 @@
-# Feather Tube 1.0 · Mã nguồn
+# Feather Tube · Mã nguồn
 
-Mở thư mục này trong trình soạn thảo. Chạy các lệnh dưới đây tại thư mục chứa tệp này. Bạn có thể di chuyển cả thư mục sang máy khác. Hãy giữ nguyên cấu trúc bên trong vì hai nền tảng dùng chung giao diện và một số tệp hỗ trợ.
+Đây là thư mục làm việc chung cho macOS và Windows. Mở trực tiếp thư mục này trong trình soạn thảo để sửa mã nguồn. Chạy các lệnh dưới đây tại thư mục chứa tệp này. Bạn có thể di chuyển cả thư mục sang máy khác. Hãy giữ nguyên cấu trúc bên trong vì hai nền tảng dùng chung giao diện và một số tệp hỗ trợ.
 
 ## macOS trên Apple Silicon
 
@@ -27,8 +27,12 @@ Giữ toàn bộ thư mục `windows/dist` khi chuyển ứng dụng Windows san
 Cài Node.js và chạy các bài kiểm thử ngoại tuyến từ thư mục gốc.
 
 ```sh
-node --test tests/controls.test.cjs tests/quality.test.cjs tests/switch.test.cjs tests/web.test.cjs tests/scroll.test.cjs
+node --test tests/controls.test.cjs tests/quality.test.cjs tests/switch.test.cjs tests/web.test.cjs tests/scroll.test.cjs tests/ultra.test.cjs
 ```
+
+Chạy `python3 tests/test_retained.py` hoặc `py -3 tests/test_retained.py` để kiểm tra việc phát hiện tải lại và tính RAM theo tiến trình bằng nhật ký mô phỏng. Xem [cách đo 16 tab](README.md#đo-15-tab-web-và-trình-phát-youtube-trong-10-phút).
+
+Trên Mac, chạy thêm `sh tests/web-sessions.sh` để kiểm tra bảng tin mô phỏng và việc giữ đăng nhập khi Ultra Low RAM dọn bộ nhớ. Bài thử chạy ngoại tuyến bằng ứng dụng thử riêng với cookie giả, mở lại qua ba tiến trình và xác minh việc đăng xuất. macOS 13 chỉ kiểm tra chế độ tạm.
 
 ## Cấu trúc dự án
 
@@ -38,4 +42,4 @@ node --test tests/controls.test.cjs tests/quality.test.cjs tests/switch.test.cjs
 - `tests/` chứa kiểm thử giao diện, liên kết và bộ lọc.
 - `bench/` chứa công cụ đo RAM và tạo báo cáo. Các tập lệnh Python cần Python 3.10 trở lên.
 
-Xem [README.md](README.md) để tìm hiểu tính năng và cách đo RAM. Các đường dẫn tới ứng dụng có sẵn trong README dành cho gói phát hành. Khi dùng mã nguồn, ứng dụng sau khi biên dịch nằm trong `build/` trên Mac hoặc `windows/dist/` trên Windows.
+Xem [README.md](README.md) để tìm hiểu tính năng và cách đo RAM.

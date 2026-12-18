@@ -2,7 +2,12 @@ use super::{
     Action, EventLoopProxy, Interface, WebView, WebViewBuilder, WebViewBuilderExtWindows,
     WebViewExtWindows, Window,
 };
+use std::collections::HashMap;
 use url::Url;
+use webview2_com::{
+    Microsoft::Web::WebView2::Win32::{ICoreWebView2_3, ICoreWebView2_8},
+    TrySuspendCompletedHandler,
+};
 use webview2_com::{
     take_pwstr,
     Microsoft::Web::WebView2::Win32::{
@@ -177,39 +182,32 @@ fn install_tab_menu(
     }
 }
 
-pub fn rect(win: &Window, top: bool, split: bool, music: bool) -> Rect {
+// The player shell always covers the window. A web tab covers only the
+// client area below the shared tab strip and address bar.
+pub fn rect(win: &Window, shell: bool) -> Rect {
     let size = win.inner_size();
-    let bar = if split {
-        (112.0 * win.scale_factor()).round() as u32
-    } else {
-        size.height
-    };
-    let inset = if music && !top {
-        (260.0 * win.scale_factor()).round() as u32
-    } else {
-        0
-    };
+    let top = if shell { 0 } else { (112.0 * win.scale_factor()).round() as u32 };
     Rect {
-        position: PhysicalPosition::new(inset as i32, if top { 0 } else { bar as i32 }).into(),
-        size: PhysicalSize::new(
-            size.width.saturating_sub(inset),
-            if top {
-                if music {
-                    size.height
-                } else {
-                    bar
-                }
-            } else {
-                size.height.saturating_sub(bar)
-            },
-        )
-        .into(),
+        position: PhysicalPosition::new(0, top as i32).into(),
+        size: PhysicalSize::new(size.width, size.height.saturating_sub(top)).into(),
     }
 }
 
+// These names are scoped to the application's WebView2 user data folder.
+// Neither a URL nor an editable label may choose a storage directory.
+fn profile_name(id: &str, probe: bool) -> Option<String> {
+    if id != "main" && !(id.len() == 13 && id.bytes().all(|b| b.is_ascii_digit())) {
+        return None;
+    }
+    let prefix = if probe { "FeatherProbe" } else { "FeatherWeb" };
+    Some(format!("{prefix}-{id}"))
+}
+
 pub struct Browser {
+    profile: String,
+    ultra: bool,
+    pub idle_shell: bool,
     pub id: u64,
-    pub music: bool,
     pub page: WebView,
     status: &'static str,
 }
@@ -230,22 +228,28 @@ impl Browser {
         shell: &WebView,
         proxy: EventLoopProxy<Action>,
         id: u64,
-        music: bool,
+        profile: String,
+        probe: bool,
         filter: bool,
         mobile: bool,
         saver: bool,
+        ultra: bool,
+        idle_shell: bool,
     ) -> Result<Self, Box<dyn std::error::Error>> {
-        // Wry falls back to a regular profile on older runtimes. Require InPrivate support.
+        // Refuse runtimes that could silently fall back to the player profile.
         let env = shell.environment();
         env.cast::<ICoreWebView2Environment10>()?;
         let events = proxy.clone();
         let mut builder = WebViewBuilder::new()
             .with_environment(env)
-            .with_profile_name("FeatherWeb")
-            .with_incognito(true)
-            .with_bounds(rect(win, false, true, music))
+            .with_profile_name(profile.clone())
+            .with_incognito(probe)
+            .with_bounds(rect(win, false))
             .with_autoplay(false)
             .with_download_started_handler(|_, _| false);
+        if ultra {
+            builder = builder.with_initialization_script_for_main_only(include_str!("../../ui/ultra.js"), true);
+        }
         if mobile {
             builder = builder.with_user_agent("Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36");
         }
@@ -370,8 +374,10 @@ impl Browser {
             )?;
         }
         Ok(Self {
+            profile,
+            ultra,
+            idle_shell,
             id,
-            music,
             page,
             status: "loading",
         })
@@ -388,10 +394,36 @@ impl Browser {
             }
         }
     }
-    pub fn update(&mut self, shell: &WebView, status: Option<&'static str>) {
+    // Only called on a hidden web tab, never on the player or a loading page.
+    // Older runtimes still retain the live document with the low memory target.
+    pub fn suspend_if_idle(&self) {
+        if !self.ultra || self.status != "ready" {
+            return;
+        }
+        let core = self.page.webview();
+        let (Ok(scheduler), Ok(audio)) = (core.cast::<ICoreWebView2_3>(), core.cast::<ICoreWebView2_8>()) else {
+            return;
+        };
+        unsafe {
+            let mut playing = BOOL::default();
+            if audio.IsDocumentPlayingAudio(&mut playing).is_err() || playing.as_bool() {
+                return;
+            }
+            // WebView2 can decline, for example for an active capture. Never
+            // evict on failure or hold a reference to the page in a callback.
+            let handler = TrySuspendCompletedHandler::create(Box::new(|_, _| Ok(())));
+            let _ = scheduler.TrySuspend(&handler);
+        }
+    }
+
+    pub fn record_status(&mut self, status: Option<&'static str>) {
         if let Some(value) = status {
             self.status = value;
         }
+    }
+
+    pub fn update(&mut self, shell: &WebView, status: Option<&'static str>) {
+        self.record_status(status);
         let mut back = BOOL::default();
         let mut next = BOOL::default();
         let core = self.page.webview();
@@ -419,10 +451,12 @@ impl Browser {
 
     pub fn command(
         slot: &mut Option<Self>,
+        hidden: &mut HashMap<u64, Self>,
         win: &Window,
         shell: &WebView,
         proxy: EventLoopProxy<Action>,
         cmd: &str,
+        probe: bool,
     ) {
         let Some((ticket, action)) = cmd.split_once(':') else {
             return;
@@ -430,13 +464,68 @@ impl Browser {
         let Ok(id) = ticket.parse::<u64>() else {
             return;
         };
+        if action == "forget" {
+            hidden.remove(&id);
+            return;
+        }
+        if action == "hold" {
+            if slot.as_ref().is_some_and(|b| b.id == id) {
+                let b = slot.take().unwrap();
+                let hidden_ok = b.page.set_visible(false).is_ok();
+                b.memory(true);
+                if hidden_ok {
+                    b.suspend_if_idle();
+                }
+                hidden.insert(id, b);
+                let _ = shell.focus();
+            }
+            return;
+        }
+        if let Some(flags) = action.strip_prefix("resume+") {
+            let mut fields = flags.split('+');
+            let profile = fields.next().and_then(|p| profile_name(p, probe));
+            if slot.is_none() && hidden.get(&id).is_some_and(|b| Some(&b.profile) == profile.as_ref()) {
+                let mut b = hidden.remove(&id).unwrap();
+                b.idle_shell = b.ultra && fields.any(|v| v == "idle");
+                if b.ultra {
+                    if let Ok(core) = b.page.webview().cast::<ICoreWebView2_3>() {
+                        unsafe { let _ = core.Resume(); }
+                    }
+                }
+                let _ = b.page.set_bounds(rect(win, false));
+                b.memory(win.is_minimized());
+                let _ = b.page.set_visible(true);
+                b.update(shell, None);
+                *slot = Some(b);
+            } else {
+                let _ = shell.evaluate_script(&format!("webState({id},'',false,false,'error')"));
+            }
+            return;
+        }
         if action == "close" {
+            hidden.clear();
             slot.take();
-            let _ = shell.set_bounds(rect(win, true, false, false));
+            let _ = shell.set_bounds(rect(win, true));
             let _ = shell.focus();
             return;
         }
         if let Some(b) = slot.as_ref().filter(|b| b.id == id) {
+            if probe && action == "document" {
+                let _ = b.page.evaluate_script_with_callback(
+                    include_str!("../../bench/document.js"),
+                    move |raw| {
+                        // Only typed numbers may cross from a public page to the local shell.
+                        let Some(inner) = raw.trim().strip_prefix('[').and_then(|s| s.strip_suffix(']')) else { return };
+                        let values: Result<Vec<u64>, _> = inner.split(',').map(|n| n.trim().parse()).collect();
+                        if let Ok(numbers) = values {
+                            if let Ok(array) = numbers.try_into() {
+                                let _ = proxy.send_event(Action::ProbeDocument(id, array));
+                            }
+                        }
+                    },
+                );
+                return;
+            }
             if action == "fbCheck" {
                 let _ = b.page.evaluate_script_with_callback(
                     "!!document.querySelector('video')",
@@ -491,23 +580,28 @@ impl Browser {
             return;
         }
         if let Some((mode, url)) = action.split_once(':') {
+            let ultra = mode.split('+').any(|v| v == "ultra");
+            let idle_shell = ultra && mode.split('+').any(|v| v == "idle");
             let mobile = mode.split('+').any(|v| v == "mobile");
             let saver = mode.split('+').any(|v| v == "save");
-            let mode = mode.split('+').next().unwrap_or_default();
-            if !matches!(mode, "go" | "goRaw" | "music" | "musicRaw") {
+            let mut fields = mode.split('+');
+            let mode = fields.next().unwrap_or_default();
+            let Some(profile) = fields.next().and_then(|key| profile_name(key, probe)) else {
+                return;
+            };
+            if !matches!(mode, "go" | "goRaw") {
                 return;
             }
-            let music = mode.starts_with("music");
             let filter = !mode.ends_with("Raw");
             if !allowed(url) {
                 return;
             }
-            if !slot.as_ref().is_some_and(|b| b.id == id) {
+            if !slot.as_ref().is_some_and(|b| b.id == id && b.profile == profile) {
                 slot.take();
-                match Self::new(win, shell, proxy, id, music, filter, mobile, saver) {
+                match Self::new(win, shell, proxy, id, profile, probe, filter, mobile, saver, ultra, idle_shell) {
                     Ok(b) => {
                         *slot = Some(b);
-                        let _ = shell.set_bounds(rect(win, true, true, music));
+                        let _ = shell.set_bounds(rect(win, true));
                     }
                     Err(_) => {
                         let _ = shell
@@ -537,7 +631,7 @@ impl Browser {
                     }
                     "sleep" => {
                         slot.take();
-                        let _ = shell.set_bounds(rect(win, true, false, false));
+                        let _ = shell.set_bounds(rect(win, true));
                         let _ = shell.focus();
                     }
                     _ => {}

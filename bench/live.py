@@ -1,6 +1,7 @@
 """Display memory for a running Feather Tube session without launching an extra player."""
+from contextlib import nullcontext
 from pathlib import Path
-import argparse, sys, time, subprocess
+import argparse, csv, sys, time, subprocess
 
 def display(rows, complete):
     print(time.strftime('%H:%M:%S'), '· MB', flush=True)
@@ -11,8 +12,12 @@ def display(rows, complete):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('pid',type=int,nargs='?')
-    parser.add_argument('--once',action='store_true')
+    duration=parser.add_mutually_exclusive_group()
+    duration.add_argument('--once',action='store_true')
+    duration.add_argument('--seconds',type=int,help='Thời gian theo dõi, tính bằng giây')
+    parser.add_argument('--csv',type=Path,help='Tệp mới ghi RAM theo từng PID, không ghi URL')
     args=parser.parse_args()
+    if args.seconds is not None and args.seconds<1:parser.error('--seconds phải lớn hơn 0')
     if sys.platform=='darwin':
         from mac import processes,measure
         procs={pid:path for pid,path in processes().items() if path.endswith('/Feather Tube.app/Contents/MacOS/FeatherTube')}
@@ -26,16 +31,34 @@ def main():
     pid=args.pid or (next(iter(procs)) if len(procs)==1 else None)
     if pid not in procs:
         parser.error('Hãy mở Feather Tube và chọn PID. PID đang chạy '+str(list(procs)))
-    while True:
-        if sys.platform=='darwin':
-            rows=measure(pid,procs[pid])
-            complete=any('WebContent' in k for k in rows)
-        else:
-            rows,complete=measure(pid)
-            if not any(k.lower().startswith(str(pid)+' feathertube') for k in rows):break
-        display(rows,complete)
-        if args.once:break
-        time.sleep(5)
+    with (args.csv.open('x',newline='',encoding='utf-8') if args.csv else nullcontext()) as out:
+        if out:
+            writer=csv.writer(out)
+            writer.writerow(('seconds','app_pid','pid','process','bytes','complete'))
+        start=time.monotonic()
+        previous={}
+        while True:
+            if sys.platform=='darwin':
+                rows=measure(pid,procs[pid])
+                complete=all(any(k in name for name in rows) for k in ('FeatherTube','WebContent','GPU','Networking'))
+            else:
+                rows,complete=measure(pid)
+                if not any(k.lower().startswith(str(pid)+' feathertube') for k in rows):break
+            elapsed=time.monotonic()-start
+            display(rows,complete)
+            if complete:
+                if previous:
+                    for key in sorted(previous.keys()-rows.keys()):
+                        print(f'  Đã rời nhóm · {key} · lần cuối {previous[key]/1e6:.2f} MB')
+                    for key in sorted(rows.keys()-previous.keys()):
+                        print(f'  PID mới · {key} · {rows[key]/1e6:.2f} MB')
+                previous=rows
+            if out:
+                for key,value in rows.items():
+                    writer.writerow((round(elapsed,2),pid,*key.split(' ',1),value,int(complete)))
+                out.flush()
+            if args.once or (args.seconds and elapsed>=args.seconds):break
+            time.sleep(min(5,args.seconds-elapsed) if args.seconds else 5)
 
 if __name__=='__main__':
     try:main()

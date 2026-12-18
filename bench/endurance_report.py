@@ -77,8 +77,8 @@ def read(path,windows=False):
                  under=sum(0<(r[2] or 0)<200 for r in rows))
     return rows,summary,quality,scroll
 
-NAMES={'all':'Toàn lượt','video':'YouTube toàn cửa sổ','facebook':'Nghe + Facebook','github':'Nghe + GitHub',
-       'wiki':'Nghe + Wikipedia','music':'Tất cả lượt nghe + web','change':'Chuyển chế độ hoặc tải trang'}
+NAMES={'all':'Toàn lượt','video':'YouTube toàn cửa sổ','facebook':'Phát nền + Facebook','github':'Phát nền + GitHub',
+       'wiki':'Phát nền + Wikipedia','music':'Tất cả lượt phát nền','change':'Chuyển chế độ hoặc tải trang'}
 def report(path,windows=False):
     rows,s,q,scroll=read(path,windows)
     print(json.dumps(s,ensure_ascii=False))
@@ -92,7 +92,7 @@ def report(path,windows=False):
     stats=s['stats']
     memory=table(['Chế độ','Mẫu','Trung vị','P95','Cao nhất'],[[NAMES[k],v[0],*map(num,v[1:])]for k,v in stats.items()])
     timings=table(['Giây','Chế độ','Độ cao video','Xác nhận sau'],[
-        [num(e['elapsed']), 'Nghe + Web' if e['listening'] else 'Video',str(e['h'])+'p',num(e['ms']/1000)+' s' if e['ok']else 'Quá hạn']for e in q])
+        [num(e['elapsed']), 'phát nền khi duyệt web' if e['listening'] else 'Video',str(e['h'])+'p',num(e['ms']/1000)+' s' if e['ok']else 'Quá hạn']for e in q])
     restore=table(['Tab','Mục tiêu (px)','Đã lưu (px)','Khi quay lại (px)'],[
         [e['index']+1,e['goal'],e.get('stored','—'),e['y']]for e in scroll])
     platform='Windows x64 · Private working set' if windows else 'macOS · Physical footprint'

@@ -4,16 +4,21 @@ import subprocess as sp,sys,json,time,os,tempfile
 from mac import measure,processes
 import signal
 app=Path(sys.argv[1]).resolve()
+flags=set(sys.argv[3:])
+if flags-{'--retained','--quick','--attached'} or (flags and '--retained' not in flags):
+    raise SystemExit('Use --retained [--quick] [--attached]')
+driver=Path(__file__).with_name('retained.js' if flags else 'endurance.js')
+options='window.ftQuick='+json.dumps('--quick' in flags)+';window.ftAttached='+json.dumps('--attached' in flags)+';'
 with tempfile.TemporaryDirectory() as tmp, Path(sys.argv[2]).open('x') as out:
     root=Path(tmp).resolve()/'Feather Tube.app'
     sp.run(['ditto',app,root],check=True)
     ui=root/'Contents/Resources/index.html'
-    ui.write_text(ui.read_text()+'<script>'+Path(__file__).with_suffix('.js').read_text()+'</script>')
+    ui.write_text(ui.read_text()+'<script>'+options+driver.read_text()+'</script>')
     sp.run(['codesign','-f','-s','-',root],check=True)
     exe=str(root/'Contents/MacOS/FeatherTube')
     logPath=Path(tmp)/'stats.log'
     with logPath.open('w+b') as log:
-        sp.run(['open','-g','-n','--stdout',str(logPath),str(root),'--args','--probe','--web-test'],check=True)
+        sp.run(['open','-g','-n','--stdout',str(logPath),str(root),'--args','--probe','--web-test',*sorted(flags)],check=True)
         for _ in range(60):
             found=[n for n,path in processes().items() if path==exe]
             if len(found)==1:break
@@ -32,11 +37,11 @@ with tempfile.TemporaryDirectory() as tmp, Path(sys.argv[2]).open('x') as out:
                     except ValueError:continue
                     events.append(r)
                 mem=measure(pid,exe)
-                total=round(sum(mem.values())/1e6,2)
+                total=round(sum(mem.values())/1e6,2) if mem else None
                 print(json.dumps(dict(s=round(time.monotonic()-t,2),events=events,mb=total,processes=mem)),file=out,flush=True)
                 for e in events:
                     if 'label' in e:
-                        print(e['label'],e.get('index'),e.get('h'),e.get('error',''),e.get('elapsed'),total,flush=True)
+                        print(e['label'],e.get('index'),e.get('ok',e.get('h')),e.get('error',''),e.get('ms',e.get('elapsed')),total,flush=True)
                         if e['label']=='pass':sys.exit(0)
                         if e['label'].startswith('fail'):sys.exit(1)
             raise RuntimeError("Test interrupted")

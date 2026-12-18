@@ -20,14 +20,29 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
     var loginView: WKWebView?
 
     private var browser: Browser?
-    private var webStore: WKWebsiteDataStore?
-    private func closeBrowser(keepStore: Bool = false) {
-        if !keepStore { webStore = nil }
+    private var hiddenTabs = [Int: Browser]()
+    private var lastCacheTrim: TimeInterval = -.infinity
+    private func closeAllBrowsers() {
+        closeBrowser()
+        for tab in hiddenTabs.values { tab.close() }
+        hiddenTabs.removeAll()
+    }
+    private let webSessions = WebSessions(temporary: probe)
+    private func closeBrowser() {
         browser?.close()
         browser = nil
     }
+    // Keep the player attached while tab content comes and goes above it.
+    private func attachShell() {
+        let container = NSView(frame: window.contentLayoutRect)
+        window.contentView = container
+        view.frame = container.bounds
+        view.autoresizingMask = [.width, .height]
+        container.addSubview(view)
+        window.makeFirstResponder(view)
+    }
     private func resetShell(_ initial: String) {
-        closeBrowser()
+        closeAllBrowsers()
         closeWorker()
         closeLogin()
         let cfg = view.configuration
@@ -37,23 +52,46 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         window.contentView = nil
         view = nil
         installView(cfg)
-        window.contentView = view
+        attachShell()
         view.loadHTMLString(initial, baseURL: baseURL)
     }
     private func webCommand(_ message: String) {
         let parts = message.split(separator: ":", maxSplits: 3)
         guard parts.count >= 3, let ticket = Int(parts[1]), ticket > 0 else { return }
-        if parts[2] == "close" { closeBrowser(); return }
+        if parts[2] == "close" { closeAllBrowsers(); return }
+        if parts[2] == "forget" { hiddenTabs.removeValue(forKey: ticket)?.close(); return }
         let mode = parts[2].split(separator:"+")
-        if let base = mode.first, ["go","goRaw","music","musicRaw"].contains(base), parts.count == 4 {
-            guard let url = URL(string:String(parts[3])), Browser.allowed(url) else { return }
+        if mode.first == "resume" {
+            guard browser == nil, mode.count >= 2, let tab = hiddenTabs[ticket],
+                  tab.page.configuration.websiteDataStore === webSessions.store(for: String(mode[1])) else {
+                view.evaluateJavaScript("webState(\(ticket),'',false,false,'error')")
+                return
+            }
             closeWorker()
             closeLogin()
-            if browser?.session != ticket {
-                closeBrowser(keepStore:true)
-                let store = webStore ?? WKWebsiteDataStore.nonPersistent()
-                webStore = store
-                browser = Browser(session:ticket, shell:view, store:store, music:base.hasPrefix("music"), filter:!base.hasSuffix("Raw"), mobile:mode.contains("mobile"), saver:mode.contains("save"))
+            browser = hiddenTabs.removeValue(forKey: ticket)
+            tab.setForeground(true)
+            return
+        }
+        if let base = mode.first, ["go","goRaw"].contains(base), parts.count == 4 {
+            guard let url = URL(string:String(parts[3])), Browser.allowed(url),
+                  mode.count >= 2, let store = webSessions.store(for: String(mode[1])) else { return }
+            closeWorker()
+            closeLogin()
+            if browser?.session != ticket || browser?.page.configuration.websiteDataStore !== store {
+                closeBrowser()
+                if mode.contains("ultra") && mode.contains("idle") {
+                    WebSessions.trim(view.configuration.websiteDataStore)
+                }
+                // Bound resource-cache growth as new pages accumulate. Merely
+                // switching between retained tabs never triggers a cache purge.
+                let now = ProcessInfo.processInfo.systemUptime
+                if mode.contains("ultra"), hiddenTabs.count >= 4, now - lastCacheTrim >= 15,
+                   !(probe && CommandLine.arguments.contains("--attached")) {
+                    lastCacheTrim = now
+                    WebSessions.trim(store)
+                }
+                browser = Browser(session:ticket, shell:view, store:store, filter:!base.hasSuffix("Raw"), mobile:mode.contains("mobile"), saver:mode.contains("save"), ultra:mode.contains("ultra"))
             }
             browser?.navigate(url)
             return
@@ -66,6 +104,15 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
             }
         case "capture": active.readOffset(test:false)
         case "measure" where probe: active.readOffset(test:true)
+        case "document" where probe:
+            guard let file = Bundle.main.url(forResource: "document", withExtension: "js"),
+                  let js = try? String(contentsOf: file, encoding: .utf8) else { return }
+            active.page.evaluateJavaScript(js, in:nil, in:.defaultClient) { [weak self] result in
+                guard case .success(let values as [NSNumber]) = result,
+                      self?.browser?.session == ticket else { return }
+                self?.view.callAsyncJavaScript("benchDocument(ticket,values)",
+                    arguments:["ticket":ticket,"values":values], in:nil, in:.page, completionHandler:nil)
+            }
         case "restore":
             if parts.count == 4, let y = Int(parts[3]), (0...50000000).contains(y) {
                 active.restore(y)
@@ -73,7 +120,11 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         case "lite":
             guard parts.count == 4, let serial = UInt32(parts[3]) else { return }
             active.readPlaybackTime(serial)
-        case "sleep": closeBrowser(keepStore:true)
+        case "hold":
+            active.setForeground(false)
+            hiddenTabs[ticket] = active
+            browser = nil
+        case "sleep": closeBrowser()
         case "back": active.page.goBack()
         case "forward": active.page.goForward()
         case "reload": active.page.reload()
@@ -248,7 +299,7 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
             loginView = nil
             loginWindow = nil
         } else if notification.object as? NSWindow === window {
-            closeBrowser()
+            closeAllBrowsers()
             closeWorker()
             closeLogin()
         }
@@ -269,6 +320,10 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         let cfg = WKWebViewConfiguration()
         cfg.userContentController.add(self, name: "unloadPlayer")
         cfg.userContentController.add(self, name: "controls")
+        if !webSessions.persistent {
+            cfg.userContentController.addUserScript(WKUserScript(
+                source: "window.featherTemporaryWeb=true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         if let embedURL = Bundle.main.url(forResource: "embed", withExtension: "js"),
            let embedCode = try? String(contentsOf: embedURL, encoding: .utf8) {
             cfg.userContentController.addUserScript(
@@ -304,12 +359,12 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.delegate = self
         window.appearance = NSAppearance(named: .darkAqua)
-        window.title = "Feather Tube 1.0"
+        window.title = "Feather Tube 1.0.1"
         window.contentMinSize = NSSize(width: 550, height: 410)
-        window.contentView = view
+        attachShell()
         window.center()
         if probe {
-            window.title = "Feather Tube 1.0 · Tự đo RAM · Phiên tạm"
+            window.title = "Feather Tube 1.0.1 · Tự đo RAM · Phiên tạm"
             if CommandLine.arguments.contains("--web-test") {
                 window.ignoresMouseEvents = true
                 window.level = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
@@ -362,11 +417,6 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
             if message.name == "controls", message.webView === view {
                 if probe, value.hasPrefix("stats:"), value.utf8.count < 1024 {
                     print(String(value.dropFirst(6))); fflush(stdout); return
-                }
-                if value.hasPrefix("webReset:") {
-                    let state = Data(value.dropFirst(9).utf8).base64EncodedString()
-                    resetShell(source + "<script>restoreBrowser('\(state)')</script>")
-                    return
                 }
                 if value.hasPrefix("web:") { webCommand(value); return }
                 if value == "sizeCompact" || value == "sizeNormal" {
@@ -444,7 +494,7 @@ final class Host: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         if webView === workerView { closeWorker(); return }
         if webView === loginView { closeLogin(); return }
-        closeBrowser()
+        closeAllBrowsers()
         floating(false)
         webView.loadHTMLString(source, baseURL: baseURL)
     }

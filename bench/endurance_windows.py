@@ -3,10 +3,12 @@ from pathlib import Path
 import json, os, subprocess as sp, sys, tempfile, time
 from windows import measure
 
-def run(exe, dest):
+def run(exe, dest, *flags):
+    if set(flags)-{'--retained','--quick'} or (flags and '--retained' not in flags):
+        raise SystemExit('Use --retained [--quick]')
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp, dest.open('x') as out:
         env=dict(os.environ,TEMP=tmp,TMP=tmp,WEBVIEW2_USER_DATA_FOLDER=str(Path(tmp)/'profile'))
-        proc=sp.Popen([str(exe),'--probe','--endurance'],env=env)
+        proc=sp.Popen([str(exe),'--probe',*(flags or ['--endurance'])],env=env)
         log=Path(tmp)/f'FeatherTube-{proc.pid}.jsonl'
         t=time.monotonic()
         offset=0
@@ -27,7 +29,7 @@ def run(exe, dest):
                 print(json.dumps(dict(s=round(time.monotonic()-t,2),events=events,mb=total,processes=mem)),file=out,flush=True)
                 for e in events:
                     if 'label' not in e:continue
-                    print(e['label'],e.get('index'),e.get('elapsed'),e.get('error'),total,flush=True)
+                    print(e['label'],e.get('index'),e.get('ms',e.get('elapsed')),e.get('error'),total,flush=True)
                     if e['label']=='pass':return
                     if e['label'].startswith('fail'):raise RuntimeError(e['label'])
             raise RuntimeError("Test interrupted")
@@ -35,4 +37,4 @@ def run(exe, dest):
             if proc.poll() is None:proc.terminate();proc.wait(timeout=10)
 
 if __name__=='__main__':
-    run(Path(sys.argv[1]).resolve(),Path(sys.argv[2]))
+    run(Path(sys.argv[1]).resolve(),Path(sys.argv[2]),*sys.argv[3:])

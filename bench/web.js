@@ -16,7 +16,7 @@ setTimeout(async()=>{
    const frame=$('#player')?.getBoundingClientRect()
    sendHost('stats:'+JSON.stringify({label,phase,info:$('#webInfo').textContent.slice(0,96),
      ticket:webSession,count:tabs.length,host:webURL?new URL(webURL).hostname:'',
-     filter:activeTab?.filter,status,listening,bar:$('#webBar').offsetHeight,
+     filter:activeTab?.filter,status,listening:webMode&&!!current,bar:$('#tabBar').offsetHeight+$('#webBar').offsetHeight,
      width:frame?.width,height:frame?.height,frames:document.querySelectorAll('iframe').length,
      position:sample?.position,decoded:sample?.frames,resolution:sample?.height,stamp:Date.now()}))
  }
@@ -34,22 +34,21 @@ setTimeout(async()=>{
    log('ready')
    const start=sample
    await sleep(seconds*1000)
-   if(listening||name==='video'||name==='return'){
+   if(webMode&&current||name==='video'||name==='return'){
      const rect=$('#player')?.getBoundingClientRect()
-     if(!(listening?light():hd())||!rect||rect.width<200||rect.height<200||sample.frames<=start.frames||sample.position<=start.position||document.querySelectorAll('iframe').length!==1)
+     if(!(webMode?light():hd())||!rect||rect.width<200||rect.height<200||sample.frames<=start.frames||sample.position<=start.position||document.querySelectorAll('iframe').length!==1)
        throw Error(name+' playback')
    }
    log('end')
  }
  try{
    if(!webMode){
-     enterWeb(false)
-     if(window.webkit?.messageHandlers?.unloadPlayer)return
+     enterWeb()
    }
    const fb='https://www.facebook.com/',gh='https://github.com/'
    await step('empty',()=>{},()=>webMode&&tabs.length===1,5)
-   await step('facebook',()=>navigateWeb(fb),()=>loaded('facebook.com')()&&light(),15)
-   await step('github',()=>{newWebTab();navigateWeb(gh)},()=>loaded('github.com')()&&light(),15)
+   await step('facebook',()=>navigateWeb(fb),()=>loaded('facebook.com')(),15)
+   await step('github',()=>{newWebTab();navigateWeb(gh)},()=>loaded('github.com')(),15)
    await step('facebook2',()=>selectTab(tabs[0]),loaded('facebook.com'),8)
    await step('github2',()=>selectTab(tabs[1]),loaded('github.com'),8)
    await step('sleep',()=>newWebTab(),()=>tabs.length===3&&!webURL,8)
@@ -57,7 +56,7 @@ setTimeout(async()=>{
    if(tabs.length!==2||activeTab!==tabs[1])throw Error('close')
    exitWeb()
    await step('video',()=>openVideo({id:'XKHEtdqhLK8',start:0},true),hd,20)
-   await step('musicGithub',()=>{enterWeb(true);navigateWeb(gh)},()=>loaded('github.com')()&&light(),15)
+   await step('musicGithub',()=>{enterWeb();navigateWeb(gh)},()=>loaded('github.com')()&&light(),15)
    await step('musicFacebook',()=>{newWebTab();navigateWeb(fb)},()=>loaded('facebook.com')()&&light(),15)
    await step('return',()=>exitWeb(),()=>!webMode&&hd(),8)
    stop(false);log('pass')

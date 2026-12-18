@@ -251,19 +251,19 @@ body.playing:not(.floating) #stage.active #ytControls,body.playing:not(.floating
 }
 @media(max-width:390px){#pipOverlay{padding:8px}#pipCenter{gap:14px}#pipTime{font-size:10px}#pipRight{gap:1px}#pipCenter #pipPlay{height:46px;width:46px}#pipFeedback{top:38px}}
 
-#browse{padding:8px;color:#bde8dc}
-#browse:hover{background:#87dfc41b}
-@media(max-width:1020px){#browse span,.playing #pin span,.playing #stop span{display:none}}
-@media(max-width:680px){header{gap:5px;padding:0 8px}.tools{gap:1px}header button,#browse{padding:6px}header form{padding-left:8px;gap:1px}}
-body.browsing>header,body.browsing>main,body.browsing>footer{display:none}
-#webPane{flex:1;min-height:0;display:flex;flex-direction:column}
-#webBar{height:76px;flex:none;border-bottom:1px solid var(--line);background:#15161d;padding:8px 12px 0}
+@media(max-width:680px){header{gap:5px;padding:0 8px}.tools{gap:1px}header button{padding:6px}header form{padding-left:8px;gap:1px}}
+body.browsing>header,body.browsing>footer,body.browsing:not(.playing)>main{display:none}
+/* Keep the same player mounted underneath the foreground tab. */
+body.browsing.playing>main{position:absolute;inset:112px 0 0;pointer-events:none;overflow:hidden}
+body.browsing.playing #videoBar{display:none}
+body.browsing.playing #playArea{padding:0}
+#webPane{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-index:2;background:#101116}
+#webBar{height:69px;flex:none;border-bottom:1px solid var(--line);background:#15161d;padding:1px 12px 0}
 #webBar .row{gap:4px;height:40px}
 #webBar button{padding:8px}
 #webBar button:disabled{opacity:.32;cursor:default;background:transparent}
 #webBar form{max-width:none;height:38px;margin-left:5px;padding:0 3px 0 11px;gap:9px}
 #webBar form button{padding:5px 12px}
-#webExit{color:var(--accent);margin-right:6px}
 #webInfo{display:block;color:#acb6c9;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:26px;padding:0 8px;direction:ltr}
 #webInfo.error{color:#ffa48f}
 #webWelcome{margin:auto;padding:18px;text-align:center;max-width:480px;color:var(--dim)}
@@ -273,8 +273,16 @@ body.browsing>header,body.browsing>main,body.browsing>footer{display:none}
 #webWelcome button{background:#202129;margin:4px;color:#fff;border:1px solid var(--line)}
 #webWelcome button:hover{border-color:#a6dfcf}
 
-#webBar{height:112px;padding-top:5px}
-#tabBar{display:flex;align-items:center;gap:5px;height:38px;margin-bottom:1px}
+#tabBar{display:flex;align-items:center;gap:5px;flex:none;height:43px;padding:5px 12px 0;background:#15161d}
+.floating #tabBar,body:not(.browsing) #tabBar :is(#filter,#fbToggle,#webLite){display:none}
+body:not(.browsing) #tabBar{padding-bottom:5px;border-bottom:1px solid var(--line)}
+#youtubeTab{flex:none;height:32px;min-width:116px;gap:7px;font-size:13px;font-weight:650;padding:0 11px;background:#44252d;color:#ffbdc0}
+#youtubeTab svg:first-child{width:19px;height:16px;color:#ff414e}
+#youtubeTab:hover{background:#5f2934}
+#youtubeTab[aria-pressed=true]{background:#872333;color:#fff;box-shadow:inset 0 0 0 1px #ee526361}
+#youtubeTab[aria-pressed=true] svg:first-child{color:#ff3343}
+#tabAudio{width:15px;height:15px}#tabAudio[data-playing=false]{display:none}
+#tabStrip:empty{display:none}
 #tabStrip{display:flex;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:none}
 #tabStrip::-webkit-scrollbar{display:none}
 .webTab{display:flex;align-items:center;min-width:116px;max-width:186px;height:32px;flex:0 1 auto;border-radius:9px;color:#a5adbc;background:#20222b}
@@ -283,44 +291,31 @@ body.browsing>header,body.browsing>main,body.browsing>footer{display:none}
 #tabStrip .tabName{display:block;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left;flex:1}
 .webTab.unread .tabName::before{content:'';display:inline-block;width:6px;height:6px;margin:0 6px 2px 0;background:#91decb;border-radius:50%}
 #tabStrip .tabClose{font-size:17px;line-height:1}
-#webBar #newTab{font-size:20px;padding:2px 9px}
-#webBar #fbToggle,#webBar #webLite{margin-left:auto;background:#ff8768;color:#211411;gap:4px;height:31px;flex-shrink:0;font-size:13px}
-#webBar #fbToggle:hover,#webBar #webLite:hover{background:#ffa188}
+#tabBar #newTab{flex:none;font-size:20px;padding:2px 9px}
+#tabBar #fbToggle,#tabBar #webLite{margin-left:auto;background:#ff8768;color:#211411;gap:4px;height:31px;flex-shrink:0;font-size:13px}
+#tabBar #fbToggle:hover,#tabBar #webLite:hover{background:#ffa188}
 #webLite svg{width:16px;height:16px}
-#webBar #fbToggle:not([hidden])~#filter,#webBar #webLite:not([hidden])~#filter{margin-left:0}
-#webBar #filter{margin-left:auto;height:31px;font-size:12px;gap:5px;color:#ffbd9d}
-#webBar #filter[aria-pressed=true]{color:#ace7ce;background:#22342e}
+#tabBar #fbToggle:not([hidden])~#filter,#tabBar #webLite:not([hidden])~#filter{margin-left:0}
+#tabBar #filter{flex:none;padding:6px 8px;margin-left:auto;height:31px;font-size:12px;gap:5px;color:#ffbd9d}
+#tabBar #filter[aria-pressed=true]{color:#ace7ce;background:#22342e}
 #filter svg{width:16px}
-#listen{color:#bde8dc;padding:8px}
-body:not(.playing) #listen{display:none}
-@media(max-width:1100px){#listen span,.playing #browse span,.playing #pin span,.playing #stop span{display:none}}
-@media(max-width:690px){.playing #add,.playing #count{display:none}#webBar{padding-inline:6px}#webExit span{display:none}}
-body.listening>main{position:fixed;display:flex;top:112px;left:0;bottom:0;width:260px;background:#101116;flex-direction:column}
-.listening #playArea{display:flex;padding:6px;gap:6px;flex:none}
-.listening #stage{width:248px;flex:none;height:200px}
-.listening #related,.listening #videoBar,.listening #ytControls,.listening #ytShield,.listening #feed,.listening #side{display:none!important}
-#musicBar{display:none}
-.listening #musicBar{display:flex;flex-direction:column;gap:5px;padding:0 12px}
-#musicBar .row{justify-content:center;gap:6px}
-#musicTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-#musicBar button{background:#252831;padding:9px}
-#musicBar button:hover{background:#373943}
-#musicBar #musicPlay{background:var(--accent);color:#171419}
-.listening #webWelcome{margin-left:260px;max-width:none;align-self:stretch}
-@media(max-height:500px){.listening #webWelcome>svg{display:none}.listening #webWelcome{padding:6px}.listening #webWelcome h1{font-size:18px;margin:0}.listening #webWelcome p{font-size:12px;margin:4px}}
+@media(max-width:1100px){.playing #pin span,.playing #stop span{display:none}}
+@media(max-width:690px){.playing #add,.playing #count{display:none}#webBar,#tabBar{padding-inline:6px}#youtubeTab{min-width:0;padding-inline:8px}#filter span{display:none}}
 #webBar #webStar{font-size:20px;padding:4px}
 #webBar #webPin[aria-pressed=true],#webLibrary [aria-pressed=true]{background:#26403b;color:#b0f1dd}
 #webBar #webStar[aria-pressed=true]{color:#ffd48a}
 #webLibrary{overflow:auto;padding:20px;flex:1}
-.listening #webLibrary{margin-left:260px}
 #webLibrary>div{max-width:700px;margin:auto}
 #webLibrary .row{flex-wrap:wrap;gap:6px}
 #webLibrary p{font-size:13px;color:var(--dim)}
 #webLibrary label{margin:5px 12px 5px 0}
+#webLibrary .ramSetting{background:#1b2a27;border:1px solid #2c4841;border-radius:12px;padding:8px 14px;margin:14px 0}
+#webLibrary .ramSetting label{color:#b6f5e4;font-weight:650}
+#webLibrary .ramSetting p{margin:6px 0;line-height:1.45}
 #webLibrary #webFind{margin:14px 0 4px}
 #webLinks .row{border-bottom:1px solid var(--line)}
 #webLinks .webLink{display:block;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;color:#caf4e7}
-@media(max-width:670px){#webBar #filter span{display:none}#webBar button{padding:5px}#webBar .row{gap:1px}}
+@media(max-width:670px){#tabBar #filter span{display:none}#webBar button{padding:5px}#webBar .row{gap:1px}}
 </style>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -344,43 +339,49 @@ body.listening>main{position:fixed;display:flex;top:112px;left:0;bottom:0;width:
 <symbol id="ccIcon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M10.5 10a2 2 0 1 0 0 4M16.5 10a2 2 0 1 0 0 4"/></symbol>
 </svg>
 <svg style="display:none"><symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></symbol></svg>
+<div id="tabBar" role="group" aria-label="Các tab">
+<button id="youtubeTab" aria-pressed="true" title="YouTube · Tab cố định"><svg viewBox="0 0 24 18" aria-hidden="true"><rect x="0" y="1" width="24" height="16" rx="5" fill="currentColor" stroke="none"/><path d="M10 5.5 16 9l-6 3.5z" fill="#fff" stroke="none"/></svg>YouTube<svg id="tabAudio" viewBox="0 0 18 18" aria-hidden="true" data-playing="false"><path stroke-linecap="round" d="M3 7v4m4-7v10m4-8v6m4-4v2"/></svg></button>
+<div id="tabStrip" role="group" aria-label="Tab web"></div><button id="newTab" aria-label="Mở tab mới" title="Mở tab mới" aria-label="Mở tab mới">+</button>
+<button id="fbToggle" hidden title="Đổi giữa trình phát nhẹ và trang Facebook gốc">Facebook đầy đủ</button>
+<button id="webLite" hidden title="Phát video này trong trình phát nhẹ · Giữ các tab và bỏ qua danh sách phát"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M6 4l14 8-14 8Z"/></svg>Phát nhẹ</button>
+<button id="filter" aria-pressed="true" title="Chặn quảng cáo và trình theo dõi cho tab này. Thay đổi sẽ tải lại trang."><svg viewBox="0 0 24 24"><path d="M12 2 21 6v6q-1 6-9 10Q4 18 3 12V6z"/><path d="m8 12 3 3 5-6"/></svg><span>Bộ lọc bật</span></button></div>
 <header>
 <button id="brand" title="Trang chủ"><svg viewBox="0 0 40 40"><path fill="#ff785e" d="M5 6Q5 2 10 4L36 18Q40 20 36 22L10 36Q5 38 5 34L21 20Z"/><path fill="#ffb795" d="M5 6L21 20 5 34V24L11 20 5 16Z"/></svg><span>Feather Tube</span></button>
 <form><input aria-label="Tìm hoặc phát video" placeholder="Tìm trên YouTube hoặc dán liên kết…" title="Alt/Option + Enter để luôn tìm theo từ khóa" autocomplete="off" spellcheck="false" maxlength="2048"><button id="add" type="button" title="Thêm liên kết vào hàng đợi"><svg><use href="#addIcon"/></svg></button><button id="go" title="Tìm kiếm"><svg><use href="#find"/></svg></button></form>
 <div class="tools"><button id="pin" hidden title="Cửa sổ nổi"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="11" y="11" width="8" height="6" fill="currentColor"/></svg><span>Nổi</span></button>
 <button id="stop" hidden title="Dừng và về trang chủ"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/></svg><span>Dừng</span></button>
-<button id="browse" title="Duyệt web · Lưu vị trí và dừng video để tiết kiệm RAM" aria-label="Duyệt web"><svg><use href="#globe"/></svg><span>Web</span></button>
-<button id="listen" title="Vừa nghe YouTube vừa duyệt web" aria-label="Nghe khi duyệt web"><svg viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="12" width="5" height="8" rx="2"/><rect x="16" y="12" width="5" height="8" rx="2"/></svg><span>Nghe + Web</span></button>
 <button id="toggle" title="Hàng đợi"><svg><use href="#queue"/></svg><span id="count">0</span></button>
 <button id="account" title="Tài khoản YouTube và hồ sơ">F</button></div>
 </header>
 <section id="webPane" hidden aria-label="Duyệt web">
 <div id="webBar">
-<div id="tabBar"><div id="tabStrip" role="group" aria-label="Tab web"></div><button id="newTab" title="Mở tab mới" aria-label="Mở tab mới">+</button>
-<button id="fbToggle" hidden title="Đổi giữa trình phát nhẹ và trang Facebook gốc">Facebook đầy đủ</button>
-<button id="webLite" hidden title="Phát video này trong trình phát nhẹ · Giữ các tab và bỏ qua danh sách phát"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M6 4l14 8-14 8Z"/></svg>Phát nhẹ</button>
-<button id="filter" aria-pressed="true" title="Chặn quảng cáo và trình theo dõi cho tab này. Thay đổi sẽ tải lại trang."><svg viewBox="0 0 24 24"><path d="M12 2 21 6v6q-1 6-9 10Q4 18 3 12V6z"/><path d="m8 12 3 3 5-6"/></svg><span>Bộ lọc bật</span></button></div>
 <div class="row">
-<button id="webExit" title="Đóng tất cả tab và quay lại Feather Tube"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l14 8-14 8z"/></svg><span>YouTube</span></button>
 <button id="webBack" title="Quay lại" disabled><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
 <button id="webNext" title="Đi tới" disabled><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
 <button id="webReload" title="Tải lại" disabled><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg></button>
 <button id="webPin" title="Ghim tab lên đầu" aria-label="Ghim tab"><svg viewBox="0 0 24 24"><path d="m14 3 7 7-3 1-4 4-1 5-9-9 5-1 4-4Z M8 16l-5 5"/></svg></button>
 <form id="webForm"><svg><use href="#globe"/></svg><input id="webAddress" aria-label="Địa chỉ web hoặc từ khóa" placeholder="Nhập địa chỉ hoặc tìm với Google" maxlength="4096" spellcheck="false" autocomplete="off" autocapitalize="off" dir="ltr"><button id="webStar" type="button" title="Lưu dấu trang" aria-label="Dấu trang">☆</button><button class="primary">Mở</button></form>
-<button id="showLibrary" title="Dấu trang, lịch sử và khôi phục tab" aria-label="Thư viện web"><svg viewBox="0 0 24 24"><path d="M3 4v16M8 4v16M13 4v16M17 5l4 15"/></svg></button>
+<button id="showLibrary" title="Thư viện web · Ultra Low RAM, dấu trang và lịch sử" aria-label="Thư viện web"><svg viewBox="0 0 24 24"><path d="M3 4v16M8 4v16M13 4v16M17 5l4 15"/></svg></button>
 </div><output id="webInfo"></output></div>
 <section id="webLibrary" hidden aria-label="Thư viện web"><div>
 <div class="row"><button id="listStars">Dấu trang</button><button id="listVisits">Lịch sử</button><button id="clearVisits" hidden>Xóa lịch sử web</button></div>
 <input type="search" id="webFind" placeholder="Lọc theo địa chỉ" aria-label="Lọc theo địa chỉ">
 <div class="row"><label class="auto-rail"><input type="checkbox" id="keepHistory"> Lưu lịch sử web</label>
 <label class="auto-rail"><input type="checkbox" id="keepTabs"> Khôi phục tab khi mở lại</label></div>
-<p>Khi bật, địa chỉ đầy đủ được lưu trên máy theo hồ sơ. Tắt khôi phục để xóa phiên đã lưu.</p>
+<p>Khi bật, địa chỉ đầy đủ được lưu trên máy theo hồ sơ. Tắt khôi phục để xóa danh sách tab đã lưu. Việc này không đăng xuất bạn.</p>
+<div class="ramSetting">
+<label class="auto-rail"><input type="checkbox" id="keepLive" checked> Giữ trạng thái tab</label>
+<p>Giữ trang trong RAM khi chuyển tab, kể cả khi về YouTube. Tắt để cho tab nghỉ từ lần rời trang tiếp theo. Khi đó, nội dung chưa gửi có thể mất.</p>
+<label class="auto-rail"><input type="checkbox" id="ultraRam" checked> Ultra Low RAM</label>
+<p>Tạm ngưng tác vụ của tab nền khi trang rảnh, giữ nguyên nội dung và hạn chế tải trước ảnh, video trên Facebook. Áp dụng cho tab mở mới hoặc tải lại sau khi nghỉ.</p>
+</div>
 <div class="row"><label class="auto-rail"><input type="checkbox" id="mobileWeb"> Yêu cầu giao diện di động</label>
 <label class="auto-rail"><input type="checkbox" id="dataSaver"> Tiết kiệm dữ liệu</label></div>
 <p>Áp dụng khi mở hoặc đánh thức tab. Tiết kiệm dữ liệu chặn ảnh và phông web, có thể làm thiếu biểu tượng.</p>
+<p id="webSessionNote"></p>
 <div id="webLinks"></div></div></section>
 <div id="webWelcome"><svg><use href="#globe"/></svg>
-<h1>Duyệt web</h1><p>Tab nghỉ giữ địa chỉ và vị trí cuộn. Hãy lưu biểu mẫu trước khi chuyển tab.</p>
+<h1>Duyệt web</h1><p id="tabPolicy"></p>
 <button data-dest="https://www.facebook.com/">Facebook</button>
 <button data-dest="https://github.com/">GitHub</button>
 <button data-dest="https://www.google.com/">Google</button>
@@ -414,8 +415,7 @@ body.listening>main{position:fixed;display:flex;top:112px;left:0;bottom:0;width:
 <div id="videoBar" class="row"><div id="videoInfo"><div id="videoAv"></div><div id="videoText"><div id="videoTitleRow"><div class="name" id="videoName"></div><span id="videoMember" class="member-pill" hidden>★ Hội viên</span></div><div class="channel" id="videoChannel"></div></div></div>
 <button id="saveNow" title="Lưu video"><svg><use href="#saved"/></svg></button><button id="suggest" title="Video tương tự"><svg><use href="#queue"/></svg>Gợi ý</button></div></section>
 <aside id="related" hidden><div class="titlebar"><h2 id="railTitle">Video tương tự</h2><button id="hideRail" title="Đóng"><svg><use href="#cross"/></svg></button></div><div id="rail"></div><button id="more">Tìm thêm trên YouTube</button></aside>
-<aside id="side" hidden><div class="titlebar"><h2>Hàng đợi</h2><button id="clear">Xóa hết</button><button id="hideQueue" title="Đóng"><svg><use href="#cross"/></svg></button></div><div id="list"></div></aside><section id="musicBar" aria-label="Nghe khi duyệt web"><div id="musicTitle"></div><small id="musicQuality" style="color:#ace7ce"></small><div class="row">
-<button id="musicPlay">Tạm dừng</button><button id="musicMute">Tắt tiếng</button><button id="musicNext" title="Tiếp theo"><svg><use href="#nextIcon"/></svg></button></div></section></main>
+<aside id="side" hidden><div class="titlebar"><h2>Hàng đợi</h2><button id="clear">Xóa hết</button><button id="hideQueue" title="Đóng"><svg><use href="#cross"/></svg></button></div><div id="list"></div></aside></main>
 <div id="pipOverlay" aria-label="Điều khiển cửa sổ nổi">
 <output id="pipFeedback" class="feedback" hidden aria-live="polite"></output><div id="pipTop"><div id="pipBrand"><svg viewBox="0 0 40 40"><path fill="#ff785e" d="M5 6Q5 2 10 4L36 18Q40 20 36 22L10 36Q5 38 5 34L21 20Z"/><path fill="#ffb795" d="M5 6L21 20 5 34V24L11 20 5 16Z"/></svg><span id="pipTitle">Feather Tube</span></div>
 <div id="pipBtns"><select id="pipQuality" class="quality" aria-label="Chất lượng video" disabled><option>Chất lượng</option></select>
@@ -773,7 +773,7 @@ function release(keepFrame=false){
  $('#rail').replaceChildren()
 }
 function stop(reset=true){
- if(parkedMusic)dropTabs()
+ liteSource=null;$('#fullPage').hidden=true
  economy=false
  if(document.body.classList.contains('floating'))setFloat(false)
  cancelWorker();release()
@@ -781,7 +781,7 @@ function stop(reset=true){
  $('#pin').hidden=$('#stop').hidden=$('#tools').hidden=$('#playArea').hidden=$('#related').hidden=true
  $('#feed').hidden=false
  statusText('Đã dừng');side(false);draw()
- if(reset && !liteParked && !field.value && page==='home' && read(scope('queue'))?.length===queue.length && (!last||read(scope('last'))?.start===last.start)){
+ if(reset && !tabs.length && !webMode && !field.value && page==='home' && read(scope('queue'))?.length===queue.length && (!last||read(scope('last'))?.start===last.start)){
    const unload=window.webkit?.messageHandlers?.unloadPlayer
    if(unload)unload.postMessage('idle')
    else if(location.pathname==='/index.html')location.reload()
@@ -854,6 +854,7 @@ function fetchRelated(videoId){
  sendHost('related:'+videoId)
 }
 function showPlay(item,keepFrame){
+ if(liteSource&&liteSource.fullVideo!==item.id){liteSource=null;$('#fullPage').hidden=true}
  cancelWorker();release(keepFrame);side(false)
  current=metadata(item)
  relatedSeed=relatedCache.get(current.id)||[]
@@ -1046,7 +1047,7 @@ function icon(id,key){
  if(use&&use.getAttribute('href')!==href)use.setAttribute('href',href)
 }
 function refreshControls(){
- if(listening){syncMusic();return}
+ if(webMode)return
  if(!current||!playing||document.hidden)return
  if(document.body.classList.contains('floating')){
    if($('#pipOverlay').matches(':hover,:focus-within'))updatePip()
@@ -1177,7 +1178,7 @@ function openVideo(item,probe=false,forceNew=false){
         clearInterval(timer)
         if(playing&&e.data!==0)remember()
         playing=e.data===1
-        if(listening)syncMusic()
+        updateAudioBadge()
         syncYtControls()
         if(playing){
           if($('#ytSpeed').disabled)loadSpeeds()
@@ -1190,7 +1191,7 @@ function openVideo(item,probe=false,forceNew=false){
         else if(e.data===0){
           last=null;historyItems=unique([{...current,start:0},...historyItems]);persist()
           if(queue.length)take(0)
-          else if(listening){syncMusic();$('#musicPlay').textContent='Phát lại'}
+          else if(webMode)statusText('Đã xem xong')
           else {stop();statusText('Đã xem xong')}
         }
       },
@@ -1416,10 +1417,10 @@ function showProfile(){
  if(!$('#profile').open)$('#profile').showModal()
 }
 function switchProfile(p){
- if(activeTab){dropTabs();liteParked=false;$('#fullPage').hidden=true}
+ if(tabs.length)dropTabs()
  closeLibrary();linkList='webStars';$('#webFind').value=''
  cancelWorker();active=p;results=[];relatedSeed=[];rotation=0
- loadProfile();$('#profile').close();showPage('home')
+ loadProfile();loadSavedStrip();$('#profile').close();showPage('home')
 }
 $('#create').onclick=()=>{
  const name=clean($('#newName').value,24)
@@ -1595,10 +1596,13 @@ $('#next').onclick=()=>take(0)
 window.addEventListener('pagehide',remember)
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)remember()
- if(current&&!activeProbe)setEconomy(listening||document.hidden)
+ if(current&&!activeProbe)setEconomy(webMode||document.hidden)
 })
 document.addEventListener('keydown',e=>{
  if(!webMode&&current&&e.key==='Tab')bumpControls()
+ if(!webMode&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='t'&&!$('#profile').open&&!document.body.classList.contains('floating')){
+   e.preventDefault();newWebTab();return
+ }
  if(webMode){
    if((e.metaKey||e.ctrlKey)&&['t','w'].includes(e.key.toLowerCase())){
      e.preventDefault()
@@ -1659,8 +1663,14 @@ function webTarget(text){
    return dest.href
  }catch{return null}
 }
-let webMode=false,webURL='',webSession=0,returnVideo=null,listening=false
-let tabs=[],activeTab=null,parking=null,restoreURL='',pageReady=false,parkedMusic=false
+let webMode=false,webURL='',webSession=0,webSerial=0
+function keepLive(){return read(scope('keepLive'))!==false}
+function showTabPolicy(){
+ $('#tabPolicy').textContent=keepLive()
+   ?'Tab đã mở giữ nguyên nội dung khi bạn chuyển tab. Đóng tab để giải phóng RAM.'
+   :'Tab nghỉ sẽ tải lại khi bạn quay lại. Hãy lưu biểu mẫu trước khi chuyển tab.'
+}
+let tabs=[],activeTab=null,parking=null,restoreURL='',pageReady=false
 // Capture only a bounded number from the remote document. A slow page must not block switching.
 function finishPark(ticket,y){
  const item=parking
@@ -1670,7 +1680,16 @@ function finishPark(ticket,y){
  sendHost('web:'+ticket+':sleep')
  if(webMode&&item.next)sendHost(item.next)
 }
-function parkTab(){
+function parkTab(replace=false){
+ if(activeTab.live){
+   if(replace||!tabs.includes(activeTab)){
+     delete activeTab.live
+     webCommand('sleep')
+     return
+   }
+   if(keepLive()){webCommand('hold');return}
+   delete activeTab.live
+ }
  if(parking){parking.next=null;return}
  if(!pageReady||!webURL||webURL!==activeTab.url){webCommand('sleep');return}
  const ticket=webSession
@@ -1680,18 +1699,13 @@ function parkTab(){
 function dropTabs(){
  if(parking){clearTimeout(parking.timer);parking=null}
  sendHost('web:'+webSession+':close')
- tabs=[];activeTab=null;parkedMusic=false
+ tabs=[];activeTab=null;liteSource=null
+ $('#fullPage').hidden=true
 }
-function syncMusic(){
- if(!listening)return
- const set=(id,title)=>{if($(id).textContent!==title)$(id).textContent=title}
- set('#musicTitle',current?.title||'YouTube')
- set('#musicQuality',decodedHeight?'Đang phát · '+decodedHeight+'p':'Đang kiểm tra chất lượng')
- set('#musicPlay',playing?'Tạm dừng':player?.getPlayerState?.()===0?'Phát lại':'Phát')
- set('#musicMute',player?.isMuted?.()?'Bật tiếng':'Tắt tiếng')
- $('#musicNext').hidden=!queue.length
+function updateAudioBadge(){
+ $('#tabAudio').setAttribute('data-playing',String(!!(webMode&&current&&playing)))
 }
-// A background tab stores only its address. Only selectTab creates a WebView.
+// Unopened links stay lazy. Only visiting a tab creates a native page.
 let linkNumber=0
 function openLinkTab(session,href){
  if(!webMode||!activeTab||session!==webSession||typeof href!=='string'||!/^https:\/\//i.test(href))return
@@ -1785,8 +1799,11 @@ function restoreWebTabs(){
    if(entry.selected===true)chosen=tab
  }
  if(!tabs.length)return false
- selectTab(chosen||tabs[0])
- return true
+ return chosen||tabs[0]
+}
+function loadSavedStrip(){
+ activeTab=restoreWebTabs()||null
+ renderTabs()
 }
 let linkList='webStars'
 function renderLinks(){
@@ -1814,11 +1831,23 @@ function closeLibrary(){
  $('#webLibrary').hidden=true
  $('#webLinks').replaceChildren()
 }
+function ultraEnabled(){
+ return read(scope('ultraRam'))!==false
+}
+function webSessionLabel(){
+ const session=window.featherTemporaryWeb?'Phiên tạm thời':'Giữ đăng nhập · '+active.name
+ return ultraEnabled()?'Ultra Low RAM · '+session:session
+}
 function openLibrary(){
  if(!webMode)return
  if(activeTab?.url)newWebTab()
  $('#webWelcome').hidden=true
  $('#webLibrary').hidden=false
+ $('#ultraRam').checked=ultraEnabled()
+ $('#keepLive').checked=keepLive()
+ $('#webSessionNote').textContent=window.featherTemporaryWeb
+   ?'Dữ liệu trang web chỉ được giữ trong lần mở ứng dụng này.'
+   :'Cookie và dữ liệu trang web được lưu riêng trong hồ sơ '+active.name+'. Để kết thúc phiên, hãy đăng xuất trên trang web.'
  for(const key of ['keepHistory','keepTabs','mobileWeb','dataSaver'])$('#'+key).checked=read(scope(key))===true
  $('#webFind').value=''
  renderLinks()
@@ -1832,6 +1861,14 @@ $('#listStars').onclick=()=>{linkList='webStars';renderLinks()}
 $('#listVisits').onclick=()=>{linkList='webVisits';renderLinks()}
 $('#clearVisits').onclick=()=>{save(scope('webVisits'),[]);renderLinks()}
 for(const key of ['mobileWeb','dataSaver'])$('#'+key).onchange=e=>save(scope(key),e.target.checked)
+$('#keepLive').onchange=e=>{
+ save(scope('keepLive'),e.target.checked)
+ showTabPolicy()
+}
+$('#ultraRam').onchange=e=>{
+ save(scope('ultraRam'),e.target.checked)
+ webMessage('Tab mới · Chỉ mở HTTPS · '+webSessionLabel())
+}
 $('#keepHistory').onchange=e=>save(scope('keepHistory'),e.target.checked)
 $('#keepTabs').onchange=e=>{
  save(scope('keepTabs'),e.target.checked)
@@ -1839,15 +1876,17 @@ $('#keepTabs').onchange=e=>{
  else save(scope('webSession'),[])
 }
 function renderTabs(){
+ $('#youtubeTab').setAttribute('aria-pressed',String(!webMode))
+ updateAudioBadge()
  syncWebTools();saveWebTabs()
  const strip=$('#tabStrip')
  strip.replaceChildren()
  for(const tab of tabs){
-   const chosen=tab===activeTab
+   const chosen=webMode&&tab===activeTab
    const name=tabName(tab)
    const node=el('div','webTab'+(chosen?' active':tab.unread?' unread':''))
    const open=el('button','tabName',(tab.pinned?'◆ ':'')+name)
-   open.title=name+(chosen?'':tab.unread?' · Tải khi chọn':' · Tải lại khi chọn')
+   open.title=name+(chosen?'':tab.live?' · Đang giữ trạng thái':tab.unread?' · Tải khi chọn':tab.url?' · Tải lại khi chọn':'')
    open.setAttribute('aria-pressed',String(chosen))
    open.onclick=()=>selectTab(tab)
    const close=el('button','tabClose','×')
@@ -1856,35 +1895,58 @@ function renderTabs(){
    node.append(open,close);strip.append(node)
  }
  strip.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'})
+ if(!activeTab)return
  $('#filter').setAttribute('aria-pressed',String(activeTab.filter))
  $('#filter span').textContent=activeTab.filter?'Bộ lọc bật':'Bộ lọc tắt'
 }
 function newWebTab(){
- if(!webMode)return
  const tab={url:'',filter:true}
  tabs.push(tab);selectTab(tab)
 }
 function selectTab(tab,reload=false){
- if(!webMode||!tabs.includes(tab))return
+ if(!tabs.includes(tab))return
+ if(!webMode){enterWeb(tab);return}
  if(tab===activeTab&&!reload){focusAddress();return}
- // One native page at a time. Discard it before changing the navigation ticket.
- if(activeTab){parkTab();webSession++}
+ cancelLite()
+ if(activeTab)parkTab(reload)
+ // Finish a prior sleep before exposing a retained page. A second switch
+ // must not replace a pending resume or discard a page still in the host.
+ if(parking&&(tab.live||keepLive())){
+   parking.next=null
+   finishPark(parking.ticket,null)
+ }
+ // Tickets belong to native pages. Never reassign a released ticket to another tab.
+ webSession=tab.live||++webSerial
  delete tab.unread
  closeLibrary()
  activeTab=tab;webURL='';address.value='';pageReady=false
  $('#webWelcome').hidden=false
  webState(webSession,'',false,false,'ready')
  renderTabs()
- if(tab.url)navigateWeb(tab.url,true)
- else{webMessage('Tab mới · Chỉ mở HTTPS');focusAddress()}
+ if(tab.live){
+   address.value=tab.url
+   $('#webWelcome').hidden=true
+   webCommand('resume+'+active.id+(current?'':'+idle'))
+ }else if(tab.url)navigateWeb(tab.url,true)
+ else{showTabPolicy();webMessage('Tab mới · Chỉ mở HTTPS · '+webSessionLabel());focusAddress()}
 }
 function closeTab(tab){
  const index=tabs.indexOf(tab)
  if(index<0)return
  tabs.splice(index,1)
- if(activeTab!==tab){renderTabs();return}
- if(!tabs.length)newWebTab()
- else selectTab(tabs[Math.min(index,tabs.length-1)])
+ if(tab===liteSource){liteSource=null;$('#fullPage').hidden=true}
+ if(!tabs.length){
+   dropTabs()
+   if(webMode)showYouTube()
+   else renderTabs()
+   return
+ }
+ const neighbor=tabs[Math.min(index,tabs.length-1)]
+ if(!webMode||activeTab!==tab){
+   if(tab.live)sendHost('web:'+tab.live+':forget')
+   if(activeTab===tab)activeTab=neighbor
+   renderTabs()
+ }else selectTab(neighbor)
 }
 function toggleFilter(){
  if(!activeTab)return
@@ -1901,7 +1963,7 @@ function webMessage(text,error=false){
 }
 // Save only tab metadata during lightweight playback. Recreate the web page
 // only when the user chooses Web again.
-let litePending=null,liteSerial=0,liteParked=false
+let litePending=null,liteSerial=0,liteSource=null
 function cancelLite(){
  if(litePending)clearTimeout(litePending.timer)
  litePending=null
@@ -1921,12 +1983,11 @@ function autoLite(url){
 }
 function probeAutoLite(id){
  activeProbe=true
- webSession++;webMode=true
- showBrowserBar()
+ enterWeb()
  navigateWeb('https://www.youtube.com/watch?v='+id)
 }
 function requestLite(){
- if(!webMode||litePending||listening||!activeTab||activeTab.url!==webURL)return
+ if(!webMode||litePending||!activeTab||activeTab.url!==webURL)return
  const item=parseVideo(webURL)
  if(!item)return
  const ticket=webSession,serial=++liteSerial
@@ -1947,39 +2008,20 @@ function playLite(item){
  // Invalidate a pending switch before it can resurrect an old page.
  if(parking)parking.next=null
  else webCommand('sleep')
- if(listening){
-   listening=false;economy=false
-   document.body.classList.remove('listening')
- }
- liteParked=true
- pageReady=false;restoreURL=''
+ delete activeTab.live
+ liteSource=activeTab
  activeTab.fullVideo=item.id
- saveWebTabs()
- webMode=false;webURL='';address.value='';returnVideo=null
- $('#webPane').hidden=true
- $('#webWelcome').hidden=false
- $('#webLite').hidden=true
- document.body.classList.remove('browsing')
- $('#browse').title='Quay lại YouTube đầy đủ và các tab web'
- $('#browse').setAttribute('aria-label','Quay lại YouTube đầy đủ')
- $('#fullPage').hidden=false
+ showYouTube(true)
  openVideo(item,activeProbe)
 }
-function resumeLiteTabs(){
- if(!liteParked||!activeTab)return false
- const tab=activeTab
- const video=parseVideo(tab.url)
- if(returnVideo&&video?.id===returnVideo.id&&returnVideo.start>0){
+function prepareFullPage(tab){
+ if(!tab.fullVideo||current?.id!==tab.fullVideo||pendingSwitch||!playerMatches()||isLiveItem(current))return
+ const pos=Math.floor(player?.getCurrentTime?.()||0)
+ if(pos>0){
    const url=new URL(tab.url)
-   url.searchParams.set('t',String(returnVideo.start)+'s')
+   url.searchParams.set('t',String(pos)+'s')
    tab.url=url.href
  }
- liteParked=false;activeTab=null
- $('#fullPage').hidden=true
- $('#browse').setAttribute('aria-label','Duyệt web')
- $('#browse').title='Duyệt web · Lưu vị trí và dừng video để tiết kiệm RAM'
- selectTab(tab)
- return true
 }
 // Only numeric video links can select the Facebook player. Never forward
 // tracking parameters or accept a page-supplied URL as an embed target.
@@ -2056,7 +2098,7 @@ function webState(session,url,back,next,status,targetHost=""){
  if(url&&url!==webURL&&(status==='loading'||status==='ready')&&(autoLite(url)||routeFacebook(url)))return
  fbButton()
  if(litePending&&(status==='loading'||url!==litePending.url))cancelLite()
- $('#webLite').hidden=listening||status!=='ready'||!url||!parseVideo(url)
+ $('#webLite').hidden=status!=='ready'||!url||!parseVideo(url)
  if(url){
    $('#webWelcome').hidden=true
    if(activeTab.url!==url&&status!=='loading'){activeTab.url=url;delete activeTab.y;renderTabs()}
@@ -2075,55 +2117,29 @@ function webState(session,url,back,next,status,targetHost=""){
  $('#webReload').disabled=!webURL
  const problem=['blocked','insecure','unsupported','error','filterError'].includes(status)
  const site=problem?targetHost:(webURL?new URL(webURL).host:'')
- const messages={filterError:'Không tải được bộ lọc. Thử lại hoặc tắt lọc cho tab này.',blocked:'Liên kết không hợp lệ hoặc không được hỗ trợ.',insecure:'Đã chặn chuyển hướng sang HTTP. Chỉ mở HTTPS.',unsupported:'Không thể hiển thị hoặc tải tệp này.',error:'Không tải được trang. Kiểm tra địa chỉ hoặc thử lại.',loading:'Đang tải…',ready:read(scope('keepHistory'))||read(scope('keepTabs'))?'Lưu trên máy':'Phiên tạm thời'}
+ const messages={filterError:'Không tải được bộ lọc. Thử lại hoặc tắt lọc cho tab này.',blocked:'Liên kết không hợp lệ hoặc không được hỗ trợ.',insecure:'Đã chặn chuyển hướng sang HTTP. Chỉ mở HTTPS.',unsupported:'Không thể hiển thị hoặc tải tệp này.',error:'Không tải được trang. Kiểm tra địa chỉ hoặc thử lại.',loading:'Đang tải…',ready:webSessionLabel()}
  webMessage([site,messages[status]].filter(Boolean).join('  ·  '),problem)
 }
-function enterWeb(keepMusic=false){
+// The player and its queue stay attached independently of web tab visibility.
+function enterWeb(requested=null){
  if(webMode)return
- webMode=true;webSession++
- returnVideo=null
- listening=keepMusic===true&&!!current
- if(listening){
-   setEconomy(true)
-   cancelWorker();side(false);showRelated(false)
-   document.body.classList.add('listening')
-   syncMusic();showBrowserBar()
-   return
- }
- if(parkedMusic)dropTabs()
- if(current){
-   const pos=!pendingSwitch&&playerMatches()?Math.floor(player?.getCurrentTime?.()||0):0
-   returnVideo={...current,start:pos>0&&!isLiveItem(current)?pos:current.start||0}
-   remember();stop(false)
- }else{cancelWorker();side(false)}
- $('#cards').replaceChildren()
- // Replacing the macOS player view releases the JS heap and decoded thumbnails.
- if(!liteParked&&window.webkit?.messageHandlers?.unloadPlayer){
-   sendHost('webReset:'+JSON.stringify({returnVideo,activeProbe,webSession,page,topic,query,results,rotation,term:field.value}))
-   return
- }
- showBrowserBar()
-}
-function restoreBrowser(data){
- const saved=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data),v=>v.charCodeAt(0))))
- ;({returnVideo,activeProbe,webSession,page,topic,query,results,rotation}=saved)
- field.value=saved.term;updateGo()
+ const selected=tabs.includes(requested)?requested:activeTab||restoreWebTabs()
  webMode=true
- showBrowserBar()
-}
-function showBrowserBar(){
+ if(current)setEconomy(true)
+ if(ultraEnabled()){
+   relatedCache.clear()
+   if(!current)relatedSeed=[]
+ }
+ cancelWorker();side(false);showRelated(false)
+ $('#cards').replaceChildren()
+ $('main').inert=true
  $('#webPane').hidden=false
  document.body.classList.add('browsing')
- $('#webExit span').textContent=listening?'Video':returnVideo?'Xem tiếp':'YouTube'
- $('#webExit').title=listening?'Về video · Giữ các tab nghỉ':'Đóng tất cả tab và quay lại Feather Tube'
- if(parkedMusic&&activeTab){
-   const chosen=activeTab
-   activeTab=null;parkedMusic=false;selectTab(chosen);return
- }
- if(resumeLiteTabs()||restoreWebTabs())return
- newWebTab()
- webMessage(returnVideo?'Đã dừng video · Chọn Xem tiếp để quay lại':'Chỉ mở HTTPS · Tìm kiếm bằng Google')
- focusAddress()
+ activeTab=null
+ if(selected){
+   if(!selected.live)prepareFullPage(selected)
+   selectTab(selected)
+ }else newWebTab()
 }
 function webCommand(cmd){
  if(!webMode)return
@@ -2144,37 +2160,37 @@ function navigateWeb(text,wake=false){
  if(autoLite(url)||routeFacebook(url))return
  fbButton()
  const options=(read(scope('mobileWeb'))===true?'+mobile':'')+(read(scope('dataSaver'))===true?'+save':'')
- webCommand((listening?'music':'go')+(activeTab.filter?'':'Raw')+options+':'+url)
+ const memory=ultraEnabled()?(current?'+ultra':'+ultra+idle'):''
+ if(keepLive())activeTab.live=webSession
+ webCommand('go'+(activeTab.filter?'':'Raw')+'+'+active.id+options+memory+':'+url)
 }
-function exitWeb(){
- if(!webMode)return
- cancelLite();$('#webLite').hidden=true
- if(listening){parkTab();parkedMusic=true}
- else{dropTabs();saveWebTabs()}
+function showYouTube(replacing=false){
+ cancelLite()
  webMode=false;webURL='';address.value='';pageReady=false;restoreURL=''
  $('#webPane').hidden=true
  $('#webWelcome').hidden=false
+ closeLibrary()
  document.body.classList.remove('browsing')
- if(listening){
-   listening=false;document.body.classList.remove('listening')
-   setEconomy(false)
-   syncYtControls();bumpControls();return
- }
- const item=returnVideo;returnVideo=null
- if(item)openVideo(item,activeProbe)
- else{draw();statusText('Đã đóng phiên web');$('#browse').focus()}
+ $('main').inert=false
+ $('#fullPage').hidden=!liteSource
+ renderTabs()
+ if(replacing){economy=false;return}
+ if(current){
+   setEconomy(!activeProbe&&!!document.hidden)
+   syncYtControls();bumpControls()
+ }else draw()
 }
-$('#fullPage').onclick=()=>enterWeb(false)
-$('#browse').onclick=()=>enterWeb(false)
-$('#listen').onclick=()=>enterWeb(true)
-$('#musicPlay').onclick=()=>togglePlay()
-$('#musicMute').onclick=()=>{toggleMute();setTimeout(syncMusic,200)}
-$('#musicNext').onclick=()=>{if(queue.length)take(0)}
-$('#newTab').onclick=()=>newWebTab()
+function exitWeb(){
+ if(!webMode)return
+ parkTab()
+ showYouTube()
+}
+$('#fullPage').onclick=()=>{if(liteSource)selectTab(liteSource)}
+$('#youtubeTab').onclick=exitWeb
+$('#newTab').onclick=newWebTab
 $('#filter').onclick=toggleFilter
 $('#fbToggle').onclick=()=>switchFacebook(!activeTab?.fb?.full)
 $('#webLite').onclick=requestLite
-$('#webExit').onclick=exitWeb
 $('#webForm').onsubmit=e=>{e.preventDefault();navigateWeb(address.value)}
 address.onblur=()=>{if(webURL)address.value=webURL}
 for(const b of document.querySelectorAll('#webWelcome button'))b.onclick=()=>navigateWeb(b.dataset.dest)
@@ -2189,6 +2205,7 @@ $('#webBack').onclick=()=>{
 }
 for(const [id,cmd] of [['webNext','forward'],['webReload','reload']])$('#'+id).onclick=()=>webCommand(cmd)
 loadProfile();render()
+loadSavedStrip()
 // Skip constructing a home feed if a video opens immediately on launch.
 requestAnimationFrame(()=>{if(!current)draw()})
 statusText(active.name+' · '+(ytAuth.signedIn?'Đã đăng nhập YouTube':'Feather Tube'))

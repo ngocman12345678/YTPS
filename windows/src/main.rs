@@ -111,6 +111,7 @@ enum Action {
     OpenLinkTab(u64, String),
     PlaybackTime(u64, u32, i32),
     Offset(u64, i32, bool),
+    ProbeDocument(u64, [u64; 5]),
     WebState(u64, Option<&'static str>),
     Float(bool),
     Compact(bool),
@@ -215,7 +216,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let sender = event_loop.create_proxy();
     let worker_sender = sender.clone();
     let window = WindowBuilder::new()
-        .with_title("Feather Tube 1.0")
+        .with_title("Feather Tube 1.0.1")
         .with_inner_size(if env::args().any(|a| a == "--compact") {
             LogicalSize::new(720, 480)
         } else {
@@ -239,6 +240,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .with_additional_browser_args(browser_args)
         .with_initialization_script_for_main_only(include_str!("../../ui/embed.js"), false)
         .with_initialization_script_for_main_only(include_str!("../../ui/embed-bridge.js"), false);
+    let retained_probe = probe && env::args().any(|a| a == "--retained");
     let mut log = None;
     if probe {
         let path = env::temp_dir().join(format!("FeatherTube-{}.jsonl", std::process::id()));
@@ -249,7 +251,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             "window.webkit.messageHandlers.stats.postMessage(JSON.stringify(stats))",
             "window.parent.postMessage({ftSample:stats},'https://app.feather.tube')",
         );
-        let driver = if env::args().any(|a| a == "--endurance") {
+        let navigation = env::args().any(|a| matches!(a.as_str(), "--navigate-normal" | "--navigate-ultra"));
+        let driver = if retained_probe {
+            let quick = env::args().any(|a| a == "--quick");
+            format!("if(window===top && location.href==='{}')window.addEventListener('DOMContentLoaded',()=>{{window.ftQuick={}; {} }},{{once:true}})",HOME_PAGE,quick,include_str!("../../bench/retained.js"))
+        } else if env::args().any(|a| matches!(a.as_str(), "--keep" | "--discard")) {
+            let keep = env::args().any(|a| a == "--keep");
+            format!("if(window===top && location.href==='{}')window.addEventListener('DOMContentLoaded',()=>{{window.ftLiveTabs={}; {} }},{{once:true}})",HOME_PAGE,keep,include_str!("../../bench/live_tabs.js"))
+        } else if navigation || env::args().any(|a| a == "--ultra" || a == "--normal") {
+            let enabled = env::args().any(|a| a == "--ultra" || a == "--navigate-ultra");
+            format!("if(window===top && location.href==='{}')window.addEventListener('DOMContentLoaded',()=>{{window.ftMeasureUltra={};window.ftMeasureNavigation={}; {} }},{{once:true}})",HOME_PAGE,enabled,navigation,include_str!("../../bench/ultra.js"))
+        } else if env::args().any(|a| a == "--endurance") {
             format!("if(window===top && location.href==='{}')window.addEventListener('DOMContentLoaded',()=>{{ {} }},{{once:true}})",HOME_PAGE,include_str!("../../bench/endurance.js"))
         } else if env::args().any(|a| a == "--web") {
             format!("if(window===top && location.href==='{}')window.addEventListener('DOMContentLoaded',()=>{{ {} }},{{once:true}})",HOME_PAGE,include_str!("../../bench/web.js"))
@@ -267,9 +279,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         };
         builder = builder
             .with_incognito(true)
+            .with_initialization_script_for_main_only("window.featherTemporaryWeb=true", true)
             .with_initialization_script(&driver)
             .with_initialization_script_for_main_only(metrics, false);
     }
+    let navigation_log = if retained_probe {
+        Some(log.as_ref().unwrap().borrow().try_clone()?)
+    } else {
+        None
+    };
     let view = builder
         .with_ipc_handler(move |request| {
             if request.uri().to_string() != HOME_PAGE {
@@ -282,7 +300,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 return;
             }
             let action = match request.body().as_str() {
-                msg if msg.starts_with("web:") && msg.len() < 8256 => {
+                msg if msg.starts_with("web:") && msg.len() < 8320 => {
                     Action::Web(msg[4..].to_owned())
                 }
                 "sizeCompact" => Action::Compact(true),
@@ -333,7 +351,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         })
         .with_download_started_handler(|_, _| false)
         .with_hotkeys_zoom(false)
-        .with_bounds(browser::rect(&window, true, false, false))
+        .with_bounds(browser::rect(&window, true))
         .build_as_child(&window)?;
     unsafe {
         let core: ICoreWebView2_3 = view.webview().cast()?;
@@ -345,6 +363,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     view.load_url(HOME_PAGE)?;
     let mut web: Option<Browser> = None;
+    let mut hidden_tabs = std::collections::HashMap::new();
     let mut worker: Option<(WebView, Window)> = None;
     let mut login: Option<(WebView, Window)> = None;
     let mut original = None;
@@ -364,6 +383,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     worker = None;
                     login = None;
                     web = None;
+                    hidden_tabs.clear();
                     *flow = ControlFlow::Exit;
                 } else if worker.as_ref().is_some_and(|r| r.1.id() == window_id) {
                     worker = None;
@@ -372,12 +392,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
             Event::UserEvent(Action::Web(cmd)) => {
-                serial += 1;
-                worker = None;
-                login = None;
-                Browser::command(&mut web, &window, &view, worker_sender.clone(), &cmd);
+                // Closing a background tab on YouTube must not cancel a login or search.
+                if !cmd.ends_with(":forget") && !(web.is_none() && cmd.ends_with(":close")) {
+                    serial += 1;
+                    worker = None;
+                    login = None;
+                }
+                Browser::command(&mut web, &mut hidden_tabs, &window, &view, worker_sender.clone(), &cmd, probe);
                 if let Some(core) = &memory_api {
-                    let low = web.as_ref().is_some_and(|b| !b.music) || minimized;
+                    let low = minimized || web.as_ref().is_some_and(|b| b.idle_shell);
                     unsafe {
                         let _ = core.SetMemoryUsageTargetLevel(if low {
                             COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
@@ -385,6 +408,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                             COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
                         });
                     }
+                }
+            }
+            Event::UserEvent(Action::ProbeDocument(id, values)) => {
+                if probe && web.as_ref().is_some_and(|b| b.id == id) {
+                    let _ = view.evaluate_script(&format!("benchDocument({id},{values:?})"));
                 }
             }
             Event::UserEvent(Action::Offset(id, y, test)) => {
@@ -411,8 +439,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
             Event::UserEvent(Action::WebState(id, status)) => {
+                if let (Some(mut file), Some("ready")) = (navigation_log.as_ref(), status) {
+                    let _ = writeln!(file, "{{\"finished\":{id}}}");
+                }
                 if let Some(b) = web.as_mut().filter(|b| b.id == id) {
                     b.update(&view, status);
+                } else if let Some(b) = hidden_tabs.get_mut(&id) {
+                    b.record_status(status);
+                    if status == Some("ready") {
+                        b.suspend_if_idle();
+                    }
                 }
             }
             Event::UserEvent(Action::Search(q)) => {
@@ -489,19 +525,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 event: WindowEvent::Resized(size),
                 ..
             } if window_id == window.id() => {
-                // Never suspend a playing video. Only request a smaller cache when minimized.
+                // Never suspend the player. Keep an idle shell at low memory while browsing.
                 let hidden = window.is_minimized() || size.width == 0 || size.height == 0;
                 if !hidden {
-                    let _ = view.set_bounds(browser::rect(
-                        &window,
-                        true,
-                        web.is_some(),
-                        web.as_ref().is_some_and(|b| b.music),
-                    ));
+                    let _ = view.set_bounds(browser::rect(&window, true));
                     if let Some(b) = &web {
                         let _ = b
                             .page
-                            .set_bounds(browser::rect(&window, false, true, b.music));
+                            .set_bounds(browser::rect(&window, false));
                     }
                 }
                 if hidden != minimized {
@@ -510,7 +541,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     minimized = hidden;
                     if let Some(core) = &memory_api {
-                        let level = if hidden || web.as_ref().is_some_and(|b| !b.music) {
+                        let level = if hidden || web.as_ref().is_some_and(|b| b.idle_shell) {
                             COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
                         } else {
                             COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL

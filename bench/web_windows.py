@@ -3,10 +3,11 @@ from pathlib import Path
 import json, os, subprocess as sp, sys, tempfile, time
 from windows import measure
 
-def run(exe, dest):
+def run(exe, dest, mode='--web'):
+    if mode not in ('--keep','--discard','--web','--normal','--ultra','--navigate-normal','--navigate-ultra'):raise ValueError(mode)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp, dest.open('x') as out:
         env=dict(os.environ,TEMP=tmp,TMP=tmp,WEBVIEW2_USER_DATA_FOLDER=str(Path(tmp)/'profile'))
-        proc=sp.Popen([str(exe),'--probe','--web'],env=env)
+        proc=sp.Popen([str(exe),'--probe',mode],env=env)
         log=Path(tmp)/f'FeatherTube-{proc.pid}.jsonl'
         t=time.monotonic()
         offset=0
@@ -35,4 +36,4 @@ def run(exe, dest):
             if proc.poll() is None:proc.terminate();proc.wait(timeout=10)
 
 if __name__=='__main__':
-    run(Path(sys.argv[1]).resolve(),Path(sys.argv[2]))
+    run(Path(sys.argv[1]).resolve(),Path(sys.argv[2]),*sys.argv[3:])

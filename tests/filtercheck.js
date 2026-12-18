@@ -1,6 +1,6 @@
 setTimeout(async()=>{
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
- if(!webMode){enterWeb();return}
+ if(!webMode)enterWeb()
  let status=''
  const native=webState
  webState=(...args)=>{native(...args);if(args[0]===webSession&&(args[4]!=='ready'||args[1]))status=args[4]}

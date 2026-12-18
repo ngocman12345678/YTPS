@@ -52,15 +52,15 @@ def report(path,mac):
   rows+=f'<tr><td>{PHASES[k]}</td><td>{len(v)}</td><td><i style="width:{100*median/max(totals):.1f}%"></i>{fmt(median)}</td><td>{fmt(max(v))}</td></tr>'
  videoRows=''.join('<tr>'+''.join('<td>'+str(x)+'</td>'for x in row)+'</tr>'for row in video)
  platform='macOS · Physical footprint' if mac else 'Windows · Private working set'
- path.with_suffix('.html').write_text(f"""<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feather Tube 1.0 · Đo RAM</title>
+ path.with_suffix('.html').write_text(f"""<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feather Tube 1.0.1 · Đo RAM</title>
 <style>body{{font:16px/1.5 system-ui;margin:40px auto;width:94%;max-width:860px;color:#102633}}small,b,a{{color:#086651}}table{{width:100%;font-size:clamp(11px,2vw,16px);border-collapse:collapse}}th,td{{padding:8px 5px;border-bottom:1px solid #d7dfdf;text-align:right}}th:first-child,td:first-child{{text-align:left}}.ram td:nth-child(3){{position:relative;width:36%}}i{{position:absolute;z-index:-1;right:0;top:20%;height:60%;background:#baebe0}}h1{{font-size:30px;line-height:1.15}}h2{{margin-top:30px;font-size:21px}}p{{color:#344953}}</style>
-<small>FEATHER TUBE 1.0 · {platform}</small>
-<h1>RAM khi đổi tab và nghe YouTube</h1>
+<small>FEATHER TUBE 1.0.1 · {platform}</small>
+<h1>RAM khi đổi tab và phát YouTube nền</h1>
 <p>Đo {fmt(records[-1]['s'])} giây. Đỉnh toàn lượt, kể cả khi chuyển, là <b>{fmt(max(totals))} MB</b>. Cộng RAM ứng dụng và nhóm tiến trình WebView, 1 MB bằng 1.000.000 byte.</p>
 <table class="ram"><tr><th>Chế độ</th><th>Mẫu</th><th>Trung vị (MB)</th><th>Đỉnh (MB)</th></tr>{rows}</table>
 <p>Bảng chỉ tính từ lúc xác nhận trang đã tải hoặc video đang phát đến trước khi chuyển. Đỉnh ngắn giữa hai lần lấy mẫu có thể không được ghi nhận. Các tab nghỉ chỉ giữ địa chỉ và lựa chọn bộ lọc.</p>
 <h2>Kiểm tra trình phát khi chuyển tab</h2>
 <table><tr><th>Chế độ</th><th>Đầu (s)</th><th>Cuối (s)</th><th>Khung hình tăng</th><th>Trình phát (px)</th></tr>{videoRows}</table>
-<p>Phiên tạm, bộ lọc bật. Facebook là trang đăng nhập công khai, GitHub là trang chủ. Video XKHEtdqhLK8 phát tắt tiếng. Có {validHD}/{len(playback)} mẫu video ghi nhận 1920 × 1080 khi loại các mẫu tạm dừng hoặc có quảng cáo. Chế độ nghe chủ động yêu cầu chất lượng thấp. Bài thử đo vị trí và khung hình, chưa xác nhận âm thanh ra loa. Đây là phép thử ngắn trên một thiết bị, không phải mức RAM tối đa cho mọi trang.</p>
+<p>Phiên tạm, bộ lọc bật. Facebook là trang đăng nhập công khai, GitHub là trang chủ. Video XKHEtdqhLK8 phát tắt tiếng. Có {validHD}/{len(playback)} mẫu video ghi nhận 1920 × 1080 khi loại các mẫu tạm dừng hoặc có quảng cáo. Khi duyệt web, trình phát yêu cầu chất lượng thấp. Bài thử đo vị trí và khung hình, chưa xác nhận âm thanh ra loa. Đây là phép thử ngắn trên một thiết bị, không phải mức RAM tối đa cho mọi trang.</p>
 <p><a href="{html.escape(path.with_suffix('.csv').name,quote=True)}">CSV</a> · <a href="{html.escape(path.name,quote=True)}">Nhật ký JSONL</a></p></html>""",encoding='utf8')
 if __name__=='__main__':report(Path(sys.argv[1]),'--windows' not in sys.argv)

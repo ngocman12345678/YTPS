@@ -13,7 +13,7 @@ if errorlevel 1 (
     set "PY=python"
 )
 set "OUT=win-1080p-%RANDOM%-%RANDOM%"
-echo Feather Tube 1.0 - Do RAM trong 10 phut o 1080p.
+echo Feather Tube 1.0.1 - Do RAM trong 10 phut o 1080p.
 echo De cua so thu phat lien tuc. Ket qua duoc luu trong thu muc ung dung.
 %PY% bench\windows.py ".\FeatherTube.exe" "%OUT%.jsonl" --seconds 600
 if errorlevel 1 goto failed

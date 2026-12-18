@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Feather Tube 1.0 · 16 tab trong 10 phút</title>
+<title>Feather Tube 1.0.1 · 16 tab trong 10 phút</title>
 <style>
 :root{color-scheme:light;--ink:#102e3a;--dim:#466276;--a:#007765;--edge:#d4e1e4}
 *{box-sizing:border-box}
@@ -26,9 +26,9 @@ footer{border-top:1px solid var(--edge);margin-top:26px;padding-top:18px}a{color
 @media(max-width:700px){.metrics{grid-template-columns:1fr 1fr}header{font-size:12px}figure{padding:9px}}
 @media print{details>*{display:block}body{font-size:12px}figure,.wrap{break-inside:avoid}input{display:none}}
 </style>
-<header>FEATHER TUBE 1.0 <span>__platform__</span></header>
+<header>FEATHER TUBE 1.0.1 <span>__platform__</span></header>
 <h1>16 tab trong 10 phút</h1>
-<p>Luân phiên giữa video 1080p và Nghe + Web. Mỗi lần chỉ một trang web hoạt động. Tất cả 16 địa chỉ đã được tải trước khi bắt đầu đo.</p>
+<p>Luân phiên giữa video 1080p và phát nền khi duyệt web. Mỗi lần chỉ một trang web hoạt động. Tất cả 16 địa chỉ đã được tải trước khi bắt đầu đo.</p>
 <div class="metrics"><div>RAM trung vị<strong>__median__ MB</strong></div><div>RAM đỉnh<strong>__peak__ MB</strong></div><div>Về video<strong>__up__</strong></div><div>Hạ chất lượng<strong>__down__</strong></div></div>
 <figure>
 <canvas aria-label="Tổng RAM theo thời gian và đường mốc 200 MB"></canvas>
@@ -40,7 +40,7 @@ footer{border-top:1px solid var(--edge);margin-top:26px;padding-top:18px}a{color
 __memory__
 <p><small>Đã ghi __valid__/__total__ mẫu RAM hợp lệ trong __duration__ giây. Khoảng cách lớn nhất giữa hai lần đo là __gap__ giây. P95 là mức mà 95% số mẫu không vượt quá. Đỉnh ngắn giữa hai lần lấy mẫu có thể bị bỏ sót.</small></p>
 <h2>Chất lượng và phát liên tục</h2>
-<p>__switches__/8 lần chuyển được xác nhận trong thời hạn. Thời gian đo từ lúc chuyển chế độ đến khi mẫu video cho thấy độ phân giải đích. Hai chỉ số phía trên là trung vị. Khi nghe, mục tiêu là mức thấp nhất có sẵn và bài thử chấp nhận tối đa 360p.</p>
+<p>__switches__/8 lần chuyển được xác nhận trong thời hạn. Thời gian đo từ lúc chuyển chế độ đến khi mẫu video cho thấy độ phân giải đích. Hai chỉ số phía trên là trung vị. Khi phát nền, mục tiêu là mức thấp nhất có sẵn và bài thử chấp nhận tối đa 360p.</p>
 __timings__
 <p><b>__health__</b> Giữa mẫu đầu và cuối, video tiến __span__ giây. Vị trí phát tiến lên trong __positions__/__pairs__ cặp mẫu liên tiếp. Bộ đếm khung hình cùng tăng trong __frames__ cặp. Có __resets__ lần bộ đếm giảm trùng lúc thay đổi độ phân giải. Trong __n__ mẫu video, có __faults__ mẫu tạm dừng, lỗi, thiếu dữ liệu phát hoặc ghi nhận quảng cáo.</p>
 <h2>Khôi phục cuộn</h2>

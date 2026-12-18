@@ -4,11 +4,17 @@ import subprocess as sp,sys,json,time,os,tempfile
 from mac import measure,processes
 import signal
 app=Path(sys.argv[1]).resolve()
+mode=sys.argv[3] if len(sys.argv)>3 else '--web'
+live=mode in ('--keep','--discard')
+navigation=mode in ('--navigate-normal','--navigate-ultra')
+if navigation:mode=mode.replace('--navigate-','--')
+if not live and mode not in ('--web','--normal','--ultra'):raise SystemExit('Use --keep, --discard, --web, --normal, --ultra, --navigate-normal or --navigate-ultra')
 with tempfile.TemporaryDirectory() as tmp, Path(sys.argv[2]).open('x') as out:
     root=Path(tmp).resolve()/'Feather Tube.app'
     sp.run(['ditto',app,root],check=True)
     ui=root/'Contents/Resources/index.html'
-    ui.write_text(ui.read_text()+'<script>'+Path(__file__).with_suffix('.js').read_text()+'</script>')
+    driver=Path(__file__).with_name('live_tabs.js' if live else 'web.js' if mode=='--web' else 'ultra.js')
+    ui.write_text(ui.read_text()+'<script>window.ftLiveTabs='+json.dumps(mode=='--keep')+';window.ftMeasureNavigation='+json.dumps(navigation)+';window.ftMeasureUltra='+json.dumps(mode=='--ultra')+';'+driver.read_text()+'</script>')
     sp.run(['codesign','-f','-s','-',root],check=True)
     exe=str(root/'Contents/MacOS/FeatherTube')
     logPath=Path(tmp)/'stats.log'
@@ -32,7 +38,7 @@ with tempfile.TemporaryDirectory() as tmp, Path(sys.argv[2]).open('x') as out:
                     except ValueError:continue
                     events.append(r)
                 mem=measure(pid,exe)
-                total=round(sum(mem.values())/1e6,2)
+                total=round(sum(mem.values())/1e6,2) if mem else None
                 print(json.dumps(dict(s=round(time.monotonic()-t,2),events=events,mb=total,processes=mem)),file=out,flush=True)
                 for e in events:
                     if 'label' in e:
